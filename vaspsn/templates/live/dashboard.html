@@ -1,0 +1,1530 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div id="dashboard-container" class="space-y-6">
+    <div class="flex justify-between items-center">
+        <img src="/static/DSV_Logo.png" alt="DSV Logo" class="h-10">
+        <div class="flex items-center gap-4">
+            <button id="quickAddJobBtn" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span>Quick Add Job</span>
+            </button>
+            {% if current_user.email == 'mohamad.jawad@dsv.com' %}
+            <button id="autoRefreshToggle" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                <span id="autoRefreshText">Auto-Refresh: OFF</span>
+            </button>
+            {% endif %}
+            <button id="fullscreenBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors">
+                <svg id="fullscreenIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                </svg>
+                <span id="fullscreenText">Fullscreen</span>
+            </button>
+            <div class="text-sm text-gray-500">
+                <span class="inline-block w-3 h-3 bg-green-500 rounded-full mr-1"></span> Real-time view
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <!-- Planned -->
+        <div class="bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-lg shadow-lg p-6 text-white">
+            <div class="flex justify-between items-start mb-4">
+                <h3 class="text-lg font-semibold">Planned</h3>
+                <span class="text-3xl">📋</span>
+            </div>
+            <div class="text-4xl font-bold mb-2">{{ planned_count }}</div>
+            <div class="flex justify-between text-sm opacity-90">
+                <span>👥 {{ planned_manpower }} Manpower</span>
+                <span>🚛 {{ planned_trucks }} Trucks</span>
+            </div>
+        </div>
+
+        <!-- Ongoing -->
+        <div class="bg-gradient-to-br from-purple-500 to-purple-700 rounded-lg shadow-lg p-6 text-white">
+            <div class="flex justify-between items-start mb-4">
+                <h3 class="text-lg font-semibold">Ongoing</h3>
+                <span class="text-3xl">🕐</span>
+            </div>
+            <div class="text-4xl font-bold mb-2">{{ ongoing_count }}</div>
+            <div class="flex justify-between text-sm opacity-90">
+                <span>👥 {{ ongoing_manpower }} Manpower</span>
+                <span>🚛 {{ ongoing_trucks }} Trucks</span>
+            </div>
+        </div>
+
+        <!-- Complete -->
+        <div class="bg-gradient-to-br from-teal-500 to-teal-700 rounded-lg shadow-lg p-6 text-white">
+            <div class="flex justify-between items-start mb-4">
+                <h3 class="text-lg font-semibold">Complete</h3>
+                <span class="text-3xl">✅</span>
+            </div>
+            <div class="text-4xl font-bold mb-2">{{ complete_count }}</div>
+            <div class="flex justify-between text-sm opacity-90">
+                <span>👥 {{ complete_manpower }} Manpower</span>
+                <span>🚛 {{ complete_trucks }} Trucks</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ongoing Jobs -->
+    <div class="bg-white rounded-lg shadow">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-purple-100 to-purple-50">
+            <h3 class="text-lg font-semibold text-purple-900">⚡ Ongoing Jobs</h3>
+        </div>
+        <div class="overflow-x-auto" style="-webkit-overflow-scrolling: touch;">
+            <table class="min-w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Date</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Job Code</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Type</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-600">Manpower</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Trucks</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Route</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Client</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for job in ongoing_jobs %}
+                    <tr class="hover:bg-orange-50 transition">
+                        <td class="px-4 py-3 text-sm text-gray-900">{{ job.date.strftime('%d %b %Y') }}</td>
+                        <td class="px-4 py-3">
+                            <div class="font-medium text-gray-900">{{ job.job_code }}</div>
+                            {% if job.reference_number %}
+                            <div class="text-xs text-gray-500">Ref: {{ job.reference_number }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 text-xs font-semibold rounded
+                                {% if job.job_type == 'Storage' %}bg-purple-100 text-purple-800
+                                {% elif job.job_type == 'Relocation' %}bg-teal-100 text-teal-800
+                                {% else %}bg-green-100 text-green-800{% endif %}">
+                                {{ job.job_type }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if job.assigned_manpower %}
+                                {% set manpower_list = job.assigned_manpower|from_json if job.assigned_manpower.startswith('[') else [job.assigned_manpower] %}
+                                <div class="flex flex-col gap-1">
+                                    {% for person in manpower_list %}
+                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        👥 {{ person }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                                    👥 {{ job.manpower_qty }}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm">
+                            {% if job.assigned_trucks %}
+                                {% set truck_list = job.assigned_trucks|from_json if job.assigned_trucks.startswith('[') else [job.assigned_trucks] %}
+                                <div class="flex flex-col gap-1">
+                                    {% for truck in truck_list %}
+                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        🚛 {{ truck }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            {% elif job.truck_qty > 0 %}
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                                    🚛 {{ job.truck_qty }} {{ job.truck_type or '' }}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm">
+                            {% if job.route_from and job.route_to %}
+                                {{ job.route_from }} - {{ job.route_to }}
+                            {% else %}
+                                <span class="text-gray-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-gray-600">{{ job.client }}</td>
+                        <td class="px-4 py-3 text-sm">
+                            <div class="flex gap-2">
+                                <button class="text-green-600 hover:text-green-700 edit-job-btn" data-job-id="{{ job.id }}">Edit</button>
+                                <button class="text-blue-500 hover:text-blue-700 assign-btn" data-job-id="{{ job.id }}">Assign</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <!-- Pagination for Ongoing Jobs -->
+        {% if ongoing_pagination.pages > 1 %}
+        <div class="px-6 py-3 border-t border-gray-200 flex items-center justify-between">
+            <div class="text-sm text-gray-700">
+                Showing {{ (ongoing_pagination.page - 1) * 20 + 1 }} to {{ min(ongoing_pagination.page * 20, ongoing_pagination.total) }} of {{ ongoing_pagination.total }} jobs
+            </div>
+            <div class="flex gap-2">
+                {% if ongoing_pagination.has_prev %}
+                <a href="?planned_page={{ request.args.get('planned_page', 1) }}&ongoing_page={{ ongoing_pagination.prev_num }}&complete_page={{ request.args.get('complete_page', 1) }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Previous</a>
+                {% endif %}
+                <span class="px-3 py-1 bg-blue-500 text-white rounded">{{ ongoing_pagination.page }}</span>
+                {% if ongoing_pagination.has_next %}
+                <a href="?planned_page={{ request.args.get('planned_page', 1) }}&ongoing_page={{ ongoing_pagination.next_num }}&complete_page={{ request.args.get('complete_page', 1) }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Planned Jobs -->
+    <div class="bg-white rounded-lg shadow">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-100 to-blue-50">
+            <h3 class="text-lg font-semibold text-blue-900">📅 Planned Jobs</h3>
+        </div>
+        <div class="overflow-x-auto" style="-webkit-overflow-scrolling: touch;">
+            <table class="min-w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Date</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Job Code</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Type</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-600">Manpower</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Trucks</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Route</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Client</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for job in planned_jobs %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 text-sm">{{ job.date.strftime('%d %b %Y') }}</td>
+                        <td class="px-4 py-3 text-sm font-medium text-blue-600">{{ job.job_code }}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 text-xs font-semibold rounded
+                                {% if job.job_type == 'Storage' %}bg-purple-100 text-purple-800
+                                {% elif job.job_type == 'Relocation' %}bg-teal-100 text-teal-800
+                                {% else %}bg-green-100 text-green-800{% endif %}">
+                                {{ job.job_type }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            {% if job.assigned_manpower %}
+                                {% set manpower_list = job.assigned_manpower|from_json if job.assigned_manpower.startswith('[') else [job.assigned_manpower] %}
+                                <div class="flex flex-col gap-1">
+                                    {% for person in manpower_list %}
+                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        👥 {{ person }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                    👥 {{ job.manpower_qty }}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm">
+                            {% if job.assigned_trucks %}
+                                {% set truck_list = job.assigned_trucks|from_json if job.assigned_trucks.startswith('[') else [job.assigned_trucks] %}
+                                <div class="flex flex-col gap-1">
+                                    {% for truck in truck_list %}
+                                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        🚛 {{ truck }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            {% elif job.truck_qty and job.truck_qty > 0 %}
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                                    🚛 {{ job.truck_qty }}
+                                </span>
+                                <span class="text-xs text-gray-500">{{ job.truck_type }}</span>
+                            </div>
+                            {% else %}
+                            <span class="text-gray-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm">
+                            {% if job.route_from and job.route_to %}
+                                {{ job.route_from }} - {{ job.route_to }}
+                            {% else %}
+                                <span class="text-gray-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-gray-600">{{ job.client }}</td>
+                        <td class="px-4 py-3 text-sm">
+                            <div class="flex gap-2">
+                                <button class="text-green-600 hover:text-green-700 edit-job-btn" data-job-id="{{ job.id }}">Edit</button>
+                                <button class="text-blue-500 hover:text-blue-700 assign-btn" data-job-id="{{ job.id }}">Assign</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <!-- Pagination for Planned Jobs -->
+        {% if planned_pagination.pages > 1 %}
+        <div class="px-6 py-3 border-t border-gray-200 flex items-center justify-between">
+            <div class="text-sm text-gray-700">
+                Showing {{ (planned_pagination.page - 1) * 20 + 1 }} to {{ min(planned_pagination.page * 20, planned_pagination.total) }} of {{ planned_pagination.total }} jobs
+            </div>
+            <div class="flex gap-2">
+                {% if planned_pagination.has_prev %}
+                <a href="?planned_page={{ planned_pagination.prev_num }}&ongoing_page={{ request.args.get('ongoing_page', 1) }}&complete_page={{ request.args.get('complete_page', 1) }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Previous</a>
+                {% endif %}
+                <span class="px-3 py-1 bg-blue-500 text-white rounded">{{ planned_pagination.page }}</span>
+                {% if planned_pagination.has_next %}
+                <a href="?planned_page={{ planned_pagination.next_num }}&ongoing_page={{ request.args.get('ongoing_page', 1) }}&complete_page={{ request.args.get('complete_page', 1) }}" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Complete Jobs -->
+    <div class="bg-white rounded-lg shadow flex flex-col" style="max-height: 600px;">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-green-100 to-green-50">
+            <h3 class="text-lg font-semibold text-green-900">✅ Complete</h3>
+        </div>
+        <div class="overflow-auto flex-1" style="-webkit-overflow-scrolling: touch;">
+            <table class="min-w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Date</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Job Code</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Type</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-600">Manpower</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Trucks</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-600">Client</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for job in complete_jobs %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 text-sm">{{ job.date.strftime('%d %b %Y') }}</td>
+                        <td class="px-4 py-3 text-sm font-medium text-blue-600">{{ job.job_code }}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 text-xs font-semibold rounded
+                                {% if job.job_type == 'Storage' %}bg-purple-100 text-purple-800
+                                {% elif job.job_type == 'Relocation' %}bg-teal-100 text-teal-800
+                                {% else %}bg-green-100 text-green-800{% endif %}">
+                                {{ job.job_type }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                👥 {{ job.manpower_qty }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-sm">
+                            {% if job.truck_qty and job.truck_qty > 0 %}
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                                    🚛 {{ job.truck_qty }}
+                                </span>
+                                <span class="text-xs text-gray-500">{{ job.truck_type }}</span>
+                            </div>
+                            {% else %}
+                            <span class="text-gray-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-gray-600">{{ job.client }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <!-- Info for Complete Jobs -->
+        <div class="px-6 py-3 border-t border-gray-200 text-sm text-gray-500">
+            Showing last {{ complete_jobs|length }} completed jobs
+        </div>
+    </div>
+</div>
+
+<!-- Quick Add Job Modal -->
+<div id="quickAddJobModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex justify-center items-center p-4">
+    <div class="bg-white p-5 rounded-md shadow-lg w-full max-w-lg">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold">Quick Add Job</h3>
+            <button id="closeQuickAddBtn" class="text-gray-400 hover:text-gray-500 text-xl">×</button>
+        </div>
+        <form id="quickAddJobForm">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Job Status *</label>
+                <select id="quickJobStatus" name="job_status" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="Planned">Planned</option>
+                    <option value="Ongoing">Ongoing</option>
+                    <option value="Complete">Complete</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Route From *</label>
+                <select id="quickRouteFrom" name="route_from" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">Select location...</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Route To *</label>
+                <select id="quickRouteTo" name="route_to" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">Select location...</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Date *</label>
+                <input type="date" id="quickJobDate" name="date" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="text-right">
+                <button type="button" id="cancelQuickAddBtn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded mr-2 inline-flex items-center gap-2">
+                    <span class="spinner hidden"><svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
+                    <span class="btn-text">Cancel</span>
+                </button>
+                <button type="submit" id="createJobBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded inline-flex items-center gap-2">
+                    <span class="spinner hidden"><svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
+                    <span class="btn-text">Create Job</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Assignment Modal -->
+<div id="assignmentModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex justify-center items-center p-4">
+    <div class="bg-white p-5 rounded-md shadow-lg w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center mb-4 sticky top-0 bg-white pb-2 border-b">
+            <h3 class="text-lg font-bold">Assign Resources to Job</h3>
+            <button id="closeModalBtn" class="text-gray-400 hover:text-gray-500 text-xl">×</button>
+        </div>
+        <form id="assignmentForm">
+            <input type="hidden" id="jobIdInput" name="job_id">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Assigned Manpower (Select multiple)</label>
+                <div id="manpowerCheckboxes" class="border rounded-md p-3 max-h-40 overflow-y-auto bg-gray-50">
+                    <!-- Checkboxes will be populated here -->
+                </div>
+                <span id="manpowerCount" class="text-sm text-gray-600">0 selected</span>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Assigned Trucks (Select multiple)</label>
+                <div id="truckCheckboxes" class="border rounded-md p-3 max-h-40 overflow-y-auto bg-gray-50">
+                    <!-- Checkboxes will be populated here -->
+                </div>
+                <span id="truckCount" class="text-sm text-gray-600">0 selected</span>
+            </div>
+            <div class="mb-4">
+                <label for="routeFrom" class="block text-sm font-medium text-gray-700">Route From</label>
+                <select id="routeFrom" name="route_from" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                    <option value="">Select location...</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label for="routeTo" class="block text-sm font-medium text-gray-700">Route To</label>
+                <select id="routeTo" name="route_to" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                    <option value="">Select location...</option>
+                </select>
+            </div>
+            <div class="text-right sticky bottom-0 bg-white pt-2 border-t">
+                <button type="submit" id="assignBtn" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded inline-flex items-center gap-2">
+                    <span class="spinner hidden"><svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
+                    <span class="btn-text">Assign</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Job Modal -->
+<div id="editJobModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex justify-center items-center p-4">
+    <div class="bg-white p-5 rounded-md shadow-lg w-full max-w-lg">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold">Edit Job</h3>
+            <button id="closeEditJobBtn" class="text-gray-400 hover:text-gray-500 text-xl">×</button>
+        </div>
+        <form id="editJobForm">
+            <input type="hidden" id="editJobId" name="job_id">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Job Status *</label>
+                <select id="editJobStatus" name="job_status" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="Planned">Planned</option>
+                    <option value="Ongoing">Ongoing</option>
+                    <option value="Complete">Complete</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Route From *</label>
+                <select id="editRouteFrom" name="route_from" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">Select location...</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Route To *</label>
+                <select id="editRouteTo" name="route_to" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">Select location...</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Date *</label>
+                <input type="date" id="editJobDate" name="date" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="text-right">
+                <button type="button" id="cancelEditJobBtn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded mr-2 inline-flex items-center gap-2">
+                    <span class="spinner hidden"><svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
+                    <span class="btn-text">Cancel</span>
+                </button>
+                <button type="submit" id="saveChangesBtn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded inline-flex items-center gap-2">
+                    <span class="spinner hidden"><svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
+                    <span class="btn-text">Save Changes</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<script>
+    // Loading button helper functions
+    function showButtonLoading(button) {
+        if (!button) return;
+        button.disabled = true;
+        const spinner = button.querySelector('.spinner');
+        const text = button.querySelector('.btn-text');
+        if (spinner) spinner.classList.remove('hidden');
+        if (text) text.style.opacity = '0.7';
+    }
+
+    function hideButtonLoading(button) {
+        if (!button) return;
+        button.disabled = false;
+        const spinner = button.querySelector('.spinner');
+        const text = button.querySelector('.btn-text');
+        if (spinner) spinner.classList.add('hidden');
+        if (text) text.style.opacity = '1';
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Quick Add Job functionality
+        const quickAddJobBtn = document.getElementById('quickAddJobBtn');
+        const quickAddJobModal = document.getElementById('quickAddJobModal');
+        const closeQuickAddBtn = document.getElementById('closeQuickAddBtn');
+        const cancelQuickAddBtn = document.getElementById('cancelQuickAddBtn');
+        const quickAddJobForm = document.getElementById('quickAddJobForm');
+        const quickRouteFrom = document.getElementById('quickRouteFrom');
+        const quickRouteTo = document.getElementById('quickRouteTo');
+        const quickJobDate = document.getElementById('quickJobDate');
+
+        // Set today's date as default
+        const today = new Date().toISOString().split('T')[0];
+        quickJobDate.value = today;
+
+        // Load locations for quick add
+        fetch('/live/api/saved-locations')
+            .then(response => response.json())
+            .then(locations => {
+                const options = '<option value="">Select location...</option>' +
+                    locations.map(loc => `<option value="${loc.name}">${loc.name}</option>`).join('');
+                quickRouteFrom.innerHTML = options;
+                quickRouteTo.innerHTML = options;
+            });
+
+        quickAddJobBtn.addEventListener('click', function() {
+            quickAddJobModal.classList.remove('hidden');
+        });
+
+        closeQuickAddBtn.addEventListener('click', function() {
+            quickAddJobModal.classList.add('hidden');
+        });
+
+        cancelQuickAddBtn.addEventListener('click', function() {
+            quickAddJobModal.classList.add('hidden');
+        });
+
+        quickAddJobModal.addEventListener('click', function(event) {
+            if (event.target === quickAddJobModal) {
+                quickAddJobModal.classList.add('hidden');
+            }
+        });
+
+        // Extract quick job submit handler into reusable function
+        function handleQuickJobSubmit(e) {
+            e.preventDefault();
+
+            const createJobBtn = document.getElementById('createJobBtn');
+            showButtonLoading(createJobBtn);
+
+            const formData = {
+                job_status: document.getElementById('quickJobStatus').value,
+                route_from: document.getElementById('quickRouteFrom').value,
+                route_to: document.getElementById('quickRouteTo').value,
+                date: document.getElementById('quickJobDate').value
+            };
+
+            fetch('/live/api/quick-add-job', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    const quickAddJobModal = document.getElementById('quickAddJobModal');
+                    const quickAddJobForm = document.getElementById('quickAddJobForm');
+                    const quickJobDate = document.getElementById('quickJobDate');
+                    const today = new Date().toISOString().split('T')[0];
+
+                    quickAddJobModal.classList.add('hidden');
+                    quickAddJobForm.reset();
+                    quickJobDate.value = today;
+
+                    // Check if we're in fullscreen mode
+                    const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+
+                    if (isFullscreen) {
+                        // Don't reload - stay in fullscreen and refresh data via API
+                        fetch(window.location.href)
+                            .then(response => response.text())
+                            .then(html => {
+                                const parser = new DOMParser();
+                                const doc = parser.parseFromString(html, 'text/html');
+                                const newContainer = doc.getElementById('dashboard-container');
+                                if (newContainer) {
+                                    const currentContainer = document.getElementById('dashboard-container');
+                                    currentContainer.innerHTML = newContainer.innerHTML;
+                                    attachEventListeners();
+
+                                    // Hide the fullscreen button again after refresh
+                                    const btn = document.getElementById('fullscreenBtn');
+                                    if (btn) {
+                                        btn.style.display = 'none';
+                                        btn.style.visibility = 'hidden';
+                                    }
+                                }
+                            })
+                            .catch(error => console.error('Error refreshing data:', error));
+                    } else {
+                        // Not in fullscreen, safe to reload
+                        location.reload();
+                    }
+                } else {
+                    console.error('Error creating job:', result.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                hideButtonLoading(document.getElementById('createJobBtn'));
+            });
+        }
+
+        quickAddJobForm.addEventListener('submit', handleQuickJobSubmit);
+
+        // Fullscreen functionality
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const fullscreenIcon = document.getElementById('fullscreenIcon');
+        const fullscreenText = document.getElementById('fullscreenText');
+        const dashboardContainer = document.getElementById('dashboard-container');
+
+        fullscreenBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.mozFullScreenElement && !document.msFullscreenElement) {
+                // Enter fullscreen
+                const elem = document.documentElement; // Use entire page instead of just container
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen().catch(err => {
+                        console.error('Error attempting to enable fullscreen:', err);
+                        alert('Unable to enter fullscreen mode. Please try again.');
+                    });
+                } else if (elem.webkitRequestFullscreen) {
+                    elem.webkitRequestFullscreen();
+                } else if (elem.mozRequestFullScreen) {
+                    elem.mozRequestFullScreen();
+                } else if (elem.msRequestFullscreen) {
+                    elem.msRequestFullscreen();
+                } else {
+                    alert('Fullscreen is not supported by your browser.');
+                }
+            } else {
+                // Exit fullscreen
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                } else if (document.mozCancelFullScreen) {
+                    document.mozCancelFullScreen();
+                } else if (document.msExitFullscreen) {
+                    document.msExitFullscreen();
+                }
+            }
+        });
+
+        // Auto-refresh toggle functionality
+        const autoRefreshToggle = document.getElementById('autoRefreshToggle');
+        const autoRefreshText = document.getElementById('autoRefreshText');
+        let autoRefreshEnabled = false; // Default state - OFF
+        console.log('Dashboard initialized - auto-refresh is OFF by default');
+
+        if (autoRefreshToggle) {
+            autoRefreshToggle.addEventListener('click', function() {
+                autoRefreshEnabled = !autoRefreshEnabled;
+                autoRefreshText.textContent = `Auto-Refresh: ${autoRefreshEnabled ? 'ON' : 'OFF'}`;
+                // If currently in fullscreen, we might need to re-evaluate auto-refresh logic
+                // For now, this just toggles the button state. The actual refresh logic is handled by fullscreen change.
+            });
+        }
+
+        // Listen for fullscreen changes to manage auto-refresh
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+        document.addEventListener('msfullscreenchange', handleFullscreenChange);
+
+        function handleFullscreenChange() {
+            const isCurrentlyFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            const autoRefreshToggle = document.getElementById('autoRefreshToggle');
+
+            if (isCurrentlyFullscreen) {
+                // Hide fullscreen button when in fullscreen
+                if (fullscreenBtn) {
+                    fullscreenBtn.style.display = 'none';
+                    fullscreenBtn.style.visibility = 'hidden';
+                }
+
+                // Quick Add Job button remains visible in fullscreen
+
+                // Forcefully hide ALL navigation and header elements
+                const navElements = document.querySelectorAll('nav, header');
+                navElements.forEach(nav => {
+                    nav.style.display = 'none';
+                    nav.style.visibility = 'hidden';
+                    nav.style.opacity = '0';
+                    nav.style.height = '0';
+                    nav.style.maxHeight = '0';
+                    nav.style.overflow = 'hidden';
+                    nav.style.position = 'absolute';
+                    nav.style.top = '-99999px';
+                    nav.style.left = '-99999px';
+                    nav.style.zIndex = '-99999';
+                    nav.style.margin = '0';
+                    nav.style.padding = '0';
+                    nav.remove(); // Completely remove from DOM
+                });
+
+                // Set body/html to full screen
+                document.body.style.margin = '0';
+                document.body.style.padding = '0';
+                document.body.style.width = '100vw';
+                document.body.style.height = '100vh';
+                document.documentElement.style.margin = '0';
+                document.documentElement.style.padding = '0';
+
+                // Remove top margin/padding from main content and make it full screen
+                const mainElements = document.querySelectorAll('main');
+                mainElements.forEach(main => {
+                    main.style.margin = '0';
+                    main.style.padding = '0';
+                    main.style.width = '100vw';
+                    main.style.height = '100vh';
+                });
+
+                // Make dashboard container fill entire screen
+                const dashboardContainer = document.getElementById('dashboard-container');
+                if (dashboardContainer) {
+                    dashboardContainer.style.width = '100vw';
+                    dashboardContainer.style.height = '100vh';
+                    dashboardContainer.style.margin = '0';
+                    dashboardContainer.style.padding = '1.5rem';
+                    dashboardContainer.style.boxSizing = 'border-box';
+                    dashboardContainer.style.position = 'fixed';
+                    dashboardContainer.style.top = '0';
+                    dashboardContainer.style.left = '0';
+                }
+
+                // Only start auto-refresh if the toggle is ON and the user is the specific admin
+                if (autoRefreshEnabled && autoRefreshToggle && current_user.email === 'mohamad.jawad@dsv.com') {
+                    // Start auto-refresh every 10 seconds
+                    autoRefreshInterval = setInterval(function() {
+                        // Refresh data via API without reloading page to maintain fullscreen
+                        fetch(window.location.href)
+                            .then(response => response.text())
+                            .then(html => {
+                                // Parse the HTML response
+                                const parser = new DOMParser();
+                                const doc = parser.parseFromString(html, 'text/html');
+
+                                // Update only the dashboard container content
+                                const newContainer = doc.getElementById('dashboard-container');
+                                if (newContainer) {
+                                    // Get the current container
+                                    const currentContainer = document.getElementById('dashboard-container');
+                                    // Replace only the inner content, keeping the container itself
+                                    currentContainer.innerHTML = newContainer.innerHTML;
+
+                                    // Re-attach event listeners to newly loaded elements
+                                    attachEventListeners();
+
+                                    // Hide the fullscreen button again after refresh
+                                    const btn = document.getElementById('fullscreenBtn');
+                                    if (btn) {
+                                        btn.style.display = 'none';
+                                        btn.style.visibility = 'hidden';
+                                    }
+                                }
+                            })
+                            .catch(error => console.error('Error refreshing data:', error));
+                    }, 10000);
+                }
+            } else {
+                // Show fullscreen button when not in fullscreen
+                if (fullscreenBtn) {
+                    fullscreenBtn.style.display = 'flex';
+                    fullscreenBtn.style.visibility = 'visible';
+                }
+
+                // Quick Add Job button remains visible
+
+                // Restore navigation header (this part assumes they were not removed from DOM)
+                // If they were removed using .remove(), they won't be restored here.
+
+                // Stop auto-refresh
+                if (autoRefreshInterval) {
+                    clearInterval(autoRefreshInterval);
+                    autoRefreshInterval = null;
+                }
+            }
+        }
+
+        // Function to attach event listeners (used on initial load and after refresh)
+        function attachEventListeners() {
+            const assignButtons = document.querySelectorAll('.assign-btn');
+            const editJobButtons = document.querySelectorAll('.edit-job-btn');
+            const modal = document.getElementById('assignmentModal');
+            const editJobModal = document.getElementById('editJobModal');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const closeEditJobBtn = document.getElementById('closeEditJobBtn');
+            const assignmentForm = document.getElementById('assignmentForm');
+            const editJobForm = document.getElementById('editJobForm');
+
+            // Attach close button listener for assignment modal
+            if (closeModalBtn) {
+                closeModalBtn.addEventListener('click', function() {
+                    modal.classList.add('hidden');
+                });
+            }
+            // Attach close button listener for edit job modal
+            if (closeEditJobBtn) {
+                closeEditJobBtn.addEventListener('click', function() {
+                    editJobModal.classList.add('hidden');
+                });
+            }
+
+
+            // Attach modal background click listener for assignment modal
+            if (modal) {
+                modal.addEventListener('click', function(event) {
+                    if (event.target === modal) {
+                        modal.classList.add('hidden');
+                    }
+                });
+            }
+             // Attach modal background click listener for edit job modal
+            if (editJobModal) {
+                editJobModal.addEventListener('click', function(event) {
+                    if (event.target === editJobModal) {
+                        editJobModal.classList.add('hidden');
+                    }
+                });
+            }
+
+            // Attach assign button listeners
+            assignButtons.forEach(button => {
+                button.addEventListener('click', handleAssignButtonClick);
+            });
+
+            // Attach edit job button listeners
+            editJobButtons.forEach(button => {
+                button.addEventListener('click', handleEditJobButtonClick);
+            });
+
+            // Attach form submit listener for assignment
+            if (assignmentForm) {
+                assignmentForm.addEventListener('submit', handleFormSubmit);
+            }
+            // Attach form submit listener for edit job
+            if (editJobForm) {
+                editJobForm.addEventListener('submit', handleEditJobFormSubmit);
+            }
+
+            // Attach checkbox change listeners for counts
+            document.querySelectorAll('.manpower-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', updateManpowerCount);
+            });
+
+            document.querySelectorAll('.truck-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', updateTruckCount);
+            });
+
+            // Re-attach Quick Add Job modal listeners
+            const quickAddJobBtn = document.getElementById('quickAddJobBtn');
+            const quickAddJobModal = document.getElementById('quickAddJobModal');
+            const closeQuickAddBtn = document.getElementById('closeQuickAddBtn');
+            const cancelQuickAddBtn = document.getElementById('cancelQuickAddBtn');
+            const quickAddJobForm = document.getElementById('quickAddJobForm');
+
+            if (quickAddJobBtn) {
+                quickAddJobBtn.addEventListener('click', function() {
+                    quickAddJobModal.classList.remove('hidden');
+                });
+            }
+
+            if (closeQuickAddBtn) {
+                closeQuickAddBtn.addEventListener('click', function() {
+                    quickAddJobModal.classList.add('hidden');
+                });
+            }
+
+            if (cancelQuickAddBtn) {
+                cancelQuickAddBtn.addEventListener('click', function() {
+                    quickAddJobModal.classList.add('hidden');
+                });
+            }
+
+            if (quickAddJobModal) {
+                quickAddJobModal.addEventListener('click', function(event) {
+                    if (event.target === quickAddJobModal) {
+                        quickAddJobModal.classList.add('hidden');
+                    }
+                });
+            }
+
+            if (quickAddJobForm) {
+                quickAddJobForm.addEventListener('submit', handleQuickJobSubmit);
+            }
+        }
+
+        const modal = document.getElementById('assignmentModal');
+        const jobIdInput = document.getElementById('jobIdInput');
+        const routeFromSelect = document.getElementById('routeFrom');
+        const routeToSelect = document.getElementById('routeTo');
+        const editJobModal = document.getElementById('editJobModal');
+        const editJobIdInput = document.getElementById('editJobId');
+        const editJobStatusSelect = document.getElementById('editJobStatus');
+        const editRouteFromSelect = document.getElementById('editRouteFrom');
+        const editRouteToSelect = document.getElementById('editRouteTo');
+        const editJobDateInput = document.getElementById('editJobDate');
+
+        // Load available resources on page load
+        loadAvailableManpower();
+        loadAvailableTrucks();
+        loadSavedLocations();
+
+        // Attach event listeners on initial load
+        attachEventListeners();
+
+        function loadAvailableManpower(jobId = null) {
+            // Populate manpower checkboxes
+                const url = jobId ? `/live/api/available-manpower?job_id=${jobId}` : '/live/api/available-manpower';
+                fetch(url)
+                    .then(response => response.json())
+                    .then(manpower => {
+                        const manpowerContainer = document.getElementById('manpowerCheckboxes');
+                        manpowerContainer.innerHTML = manpower.map(m => `
+                            <label class="flex items-center gap-2 p-2 hover:bg-gray-50 rounded ${m.is_assigned ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}">
+                                <input type="checkbox" name="assigned_manpower" value="${m.name}" class="manpower-checkbox w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" ${m.is_assigned ? 'disabled' : ''}>
+                                <span class="text-sm">${m.name} <span class="text-xs text-gray-500">(${m.status}${m.is_assigned ? ' - Assigned to: ' + m.assigned_to_jobs : ''})</span></span>
+                            </label>
+                        `).join('');
+
+                        // Re-attach checkbox listeners
+                        document.querySelectorAll('.manpower-checkbox').forEach(checkbox => {
+                            checkbox.addEventListener('change', updateManpowerCount);
+                        });
+                    });
+        }
+
+        function updateManpowerCount() {
+            const count = document.querySelectorAll('.manpower-checkbox:checked').length;
+            document.getElementById('manpowerCount').textContent = `${count} selected`;
+        }
+
+        function loadAvailableTrucks(jobId = null) {
+            // Populate truck checkboxes
+                const url = jobId ? `/live/api/available-trucks?job_id=${jobId}` : '/live/api/available-trucks';
+                fetch(url)
+                    .then(response => response.json())
+                    .then(trucks => {
+                        const truckContainer = document.getElementById('truckCheckboxes');
+                        truckContainer.innerHTML = trucks.map(t => `
+                            <label class="flex items-center gap-2 p-2 hover:bg-gray-50 rounded ${t.is_assigned ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}">
+                                <input type="checkbox" name="assigned_truck" value="${t.code}" class="truck-checkbox w-4 h-4 text-orange-600 border-gray-300 rounded focus:ring-blue-500" ${t.is_assigned ? 'disabled' : ''}>
+                                <span class="text-sm">${t.code || 'Unknown'} <span class="text-xs text-gray-500">(${t.type || 'N/A'}${t.is_assigned ? ' - Assigned to: ' + t.assigned_to_jobs : ''})</span></span>
+                            </label>
+                        `).join('');
+
+                        // Re-attach checkbox listeners
+                        document.querySelectorAll('.truck-checkbox').forEach(checkbox => {
+                            checkbox.addEventListener('change', updateTruckCount);
+                        });
+                    });
+        }
+
+        function updateTruckCount() {
+            const count = document.querySelectorAll('.truck-checkbox:checked').length;
+            document.getElementById('truckCount').textContent = `${count} selected`;
+        }
+
+        function loadSavedLocations() {
+            fetch('/live/api/saved-locations')
+                .then(response => response.json())
+                .then(locations => {
+                    const fromOptions = '<option value="">Select location...</option>' +
+                        locations.map(loc => `<option value="${loc.name}">${loc.name}</option>`).join('');
+                    const toOptions = '<option value="">Select location...</option>' +
+                        locations.map(loc => `<option value="${loc.name}">${loc.name}</option>`).join('');
+
+                    routeFromSelect.innerHTML = fromOptions;
+                    routeToSelect.innerHTML = toOptions;
+                    editRouteFromSelect.innerHTML = fromOptions;
+                    editRouteToSelect.innerHTML = toOptions;
+                })
+                .catch(error => console.error('Error loading locations:', error));
+        }
+
+        function handleAssignButtonClick() {
+            const jobId = this.getAttribute('data-job-id');
+            document.getElementById('jobIdInput').value = jobId;
+
+                // Fetch current job details first
+                fetch(`/live/api/jobs/${jobId}`)
+                    .then(response => response.json())
+                    .then(job => {
+                        // Parse assigned resources
+                        let manpowerList = [];
+                        if (job.assigned_manpower) {
+                            try {
+                                manpowerList = typeof job.assigned_manpower === 'string'
+                                    ? JSON.parse(job.assigned_manpower)
+                                    : job.assigned_manpower;
+                            } catch (e) {
+                                manpowerList = [job.assigned_manpower];
+                            }
+                        }
+
+                        let truckList = [];
+                        if (job.assigned_truck) {
+                            try {
+                                truckList = typeof job.assigned_truck === 'string'
+                                    ? JSON.parse(job.assigned_truck)
+                                    : job.assigned_truck;
+                            } catch (e) {
+                                truckList = [job.assigned_truck];
+                            }
+                        }
+
+                        // Load manpower with job context, then pre-select
+                        fetch(`/live/api/available-manpower?job_id=${jobId}`)
+                            .then(response => response.json())
+                            .then(manpower => {
+                                const manpowerContainer = document.getElementById('manpowerCheckboxes');
+                                manpowerContainer.innerHTML = manpower.map(m => {
+                                    const isAssignedToThisJob = manpowerList.includes(m.name);
+                                    const isDisabled = m.is_assigned && !isAssignedToThisJob;
+                                    return `
+                                        <label class="flex items-center gap-2 p-2 hover:bg-gray-50 rounded ${isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}">
+                                            <input type="checkbox" name="assigned_manpower" value="${m.name}" class="manpower-checkbox w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" ${isDisabled ? 'disabled' : ''} ${isAssignedToThisJob ? 'checked' : ''}>
+                                            <span class="text-sm">${m.name} <span class="text-xs text-gray-500">(${m.status}${m.is_assigned ? ' - Assigned to: ' + m.assigned_to_jobs : ''})</span></span>
+                                        </label>
+                                    `;
+                                }).join('');
+                                updateManpowerCount();
+                            });
+
+                        // Load trucks with job context, then pre-select
+                        fetch(`/live/api/available-trucks?job_id=${jobId}`)
+                            .then(response => response.json())
+                            .then(trucks => {
+                                const truckContainer = document.getElementById('truckCheckboxes');
+                                truckContainer.innerHTML = trucks.map(t => {
+                                    const isAssignedToThisJob = truckList.includes(t.code);
+                                    const isDisabled = t.is_assigned && !isAssignedToThisJob;
+                                    return `
+                                        <label class="flex items-center gap-2 p-2 hover:bg-gray-50 rounded ${isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}">
+                                            <input type="checkbox" name="assigned_truck" value="${t.code}" class="truck-checkbox w-4 h-4 text-orange-600 border-gray-300 rounded focus:ring-blue-500" ${isDisabled ? 'disabled' : ''} ${isAssignedToThisJob ? 'checked' : ''}>
+                                            <span class="text-sm">${t.code || 'Unknown'} <span class="text-xs text-gray-500">(${t.type || 'N/A'}${t.is_assigned ? ' - Assigned to: ' + t.assigned_to_jobs : ''})</span></span>
+                                        </label>
+                                    `;
+                                }).join('');
+                                updateTruckCount();
+                            });
+
+                        // Set route fields
+                        routeFromSelect.value = job.route_from || '';
+                        routeToSelect.value = job.route_to || '';
+                    })
+                    .catch(error => {
+                        console.error('Error fetching job details:', error);
+                        // Load default resources without pre-selection
+                        loadAvailableManpower(jobId);
+                        loadAvailableTrucks(jobId);
+                        routeFromSelect.value = '';
+                        routeToSelect.value = '';
+                        document.getElementById('manpowerCount').textContent = '0 selected';
+                        document.getElementById('truckCount').textContent = '0 selected';
+                    });
+
+                document.getElementById('assignmentModal').classList.remove('hidden');
+        }
+
+        function handleEditJobButtonClick() {
+            const jobId = this.getAttribute('data-job-id');
+            editJobIdInput.value = jobId;
+
+            // Fetch job details to pre-populate the form
+            fetch(`/live/api/jobs/${jobId}`)
+                .then(response => response.json())
+                .then(job => {
+                    editJobStatusSelect.value = job.job_status || 'Planned';
+                    editRouteFromSelect.value = job.route_from || '';
+                    editRouteToSelect.value = job.route_to || '';
+                    // Format date to YYYY-MM-DD for input type="date"
+                    editJobDateInput.value = job.date ? new Date(job.date).toISOString().split('T')[0] : '';
+                })
+                .catch(error => {
+                    console.error('Error fetching job details for editing:', error);
+                    // Optionally clear or set defaults if fetch fails
+                    editJobStatusSelect.value = 'Planned';
+                    editRouteFromSelect.value = '';
+                    editRouteToSelect.value = '';
+                    editJobDateInput.value = '';
+                });
+
+            editJobModal.classList.remove('hidden');
+        }
+
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const assignBtn = document.getElementById('assignBtn');
+            showButtonLoading(assignBtn);
+
+            // Get all checked values from checkboxes
+            const selectedManpower = Array.from(document.querySelectorAll('.manpower-checkbox:checked')).map(cb => cb.value);
+            const selectedTrucks = Array.from(document.querySelectorAll('.truck-checkbox:checked')).map(cb => cb.value);
+
+            const data = {
+                job_id: jobIdInput.value,
+                assigned_manpower: selectedManpower,
+                assigned_truck: selectedTrucks,
+                route_from: routeFromSelect.value,
+                route_to: routeToSelect.value
+            };
+
+            fetch('/live/api/assign-resources', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    modal.classList.add('hidden');
+
+                    // Check if we're in fullscreen mode
+                    const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+
+                    if (isFullscreen) {
+                        // Don't reload - stay in fullscreen and refresh data via API
+                        fetch(window.location.href)
+                            .then(response => response.text())
+                            .then(html => {
+                                const parser = new DOMParser();
+                                const doc = parser.parseFromString(html, 'text/html');
+                                const newContainer = doc.getElementById('dashboard-container');
+                                if (newContainer) {
+                                    const currentContainer = document.getElementById('dashboard-container');
+                                    currentContainer.innerHTML = newContainer.innerHTML;
+                                    attachEventListeners();
+
+                                    // Hide the fullscreen button again after refresh
+                                    const btn = document.getElementById('fullscreenBtn');
+                                    if (btn) {
+                                        btn.style.display = 'none';
+                                        btn.style.visibility = 'hidden';
+                                    }
+                                }
+                            })
+                            .catch(error => console.error('Error refreshing data:', error));
+                    } else {
+                        // Not in fullscreen, safe to reload
+                        location.reload();
+                    }
+                } else {
+                    console.error('Error assigning resources:', result.error);
+                    hideButtonLoading(document.getElementById('assignBtn'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                hideButtonLoading(document.getElementById('assignBtn'));
+            });
+        }
+
+        function handleEditJobFormSubmit(e) {
+            e.preventDefault();
+
+            const saveChangesBtn = document.getElementById('saveChangesBtn');
+            showButtonLoading(saveChangesBtn);
+
+            const formData = {
+                job_id: editJobIdInput.value,
+                job_status: editJobStatusSelect.value,
+                route_from: editRouteFromSelect.value,
+                route_to: editRouteToSelect.value,
+                date: editJobDateInput.value
+            };
+
+            fetch('/live/api/edit-job', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    editJobModal.classList.add('hidden');
+
+                    // Check if we're in fullscreen mode
+                    const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+
+                    if (isFullscreen) {
+                        // Don't reload - stay in fullscreen and refresh data via API
+                        fetch(window.location.href)
+                            .then(response => response.text())
+                            .then(html => {
+                                const parser = new DOMParser();
+                                const doc = parser.parseFromString(html, 'text/html');
+                                const newContainer = doc.getElementById('dashboard-container');
+                                if (newContainer) {
+                                    const currentContainer = document.getElementById('dashboard-container');
+                                    currentContainer.innerHTML = newContainer.innerHTML;
+                                    attachEventListeners();
+
+                                    // Hide the fullscreen button again after refresh
+                                    const btn = document.getElementById('fullscreenBtn');
+                                    if (btn) {
+                                        btn.style.display = 'none';
+                                        btn.style.visibility = 'hidden';
+                                    }
+                                }
+                            })
+                            .catch(error => console.error('Error refreshing data:', error));
+                    } else {
+                        // Not in fullscreen, safe to reload
+                        location.reload();
+                    }
+                } else {
+                    console.error('Error editing job:', result.error);
+                    hideButtonLoading(document.getElementById('saveChangesBtn'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                hideButtonLoading(document.getElementById('saveChangesBtn'));
+            });
+        }
+    });
+</script>
+
+<style>
+/* Fullscreen mode styles */
+:fullscreen {
+    background: white;
+    overflow-y: auto;
+}
+
+:-webkit-full-screen {
+    background: white;
+    overflow-y: auto;
+}
+
+:-moz-full-screen {
+    background: white;
+    overflow-y: auto;
+}
+
+:-ms-fullscreen {
+    background: white;
+    overflow-y: auto;
+}
+
+/* Completely hide and remove navigation from DOM in fullscreen - most aggressive approach */
+html:fullscreen nav,
+html:-webkit-full-screen nav,
+html:-moz-full-screen nav,
+html:-ms-fullscreen nav {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: fixed !important;
+    top: -99999px !important;
+    left: -99999px !important;
+    z-index: -9999 !important;
+    pointer-events: none !important;
+}
+
+:fullscreen nav,
+:-webkit-full-screen nav,
+:-moz-full-screen nav,
+:-ms-fullscreen nav {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: fixed !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    z-index: -9999 !important;
+    pointer-events: none !important;
+}
+
+body:fullscreen nav,
+body:-webkit-full-screen nav,
+body:-moz-full-screen nav,
+body:-ms-fullscreen nav {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: fixed !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    z-index: -9999 !important;
+    pointer-events: none !important;
+}
+
+/* Remove top padding/margin from body in fullscreen to use full screen */
+:fullscreen body,
+:-webkit-full-screen body,
+:-moz-full-screen body,
+:-ms-fullscreen body {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Remove top margin from main content in fullscreen */
+:fullscreen main,
+:-webkit-full-screen main,
+:-moz-full-screen main,
+:-ms-fullscreen main {
+    margin: 0 !important;
+    padding: 0 !important;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+}
+
+:fullscreen #dashboard-container,
+:-webkit-full-screen #dashboard-container,
+:-moz-full-screen #dashboard-container,
+:-ms-fullscreen #dashboard-container {
+    padding: 2rem;
+    margin: 0 !important;
+    padding-top: 2rem !important;
+    width: 100vw;
+    height: 100vh;
+    box-sizing: border-box;
+    position: fixed;
+    top: 0;
+    left: 0;
+}
+
+/* Hide fullscreen button and Quick Add Job button when in fullscreen mode */
+:fullscreen #fullscreenBtn,
+:-webkit-full-screen #fullscreenBtn,
+:-moz-full-screen #fullscreenBtn,
+:-ms-fullscreen #fullscreenBtn {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+}
+
+/* Quick Add Job button remains visible in fullscreen */
+
+/* 55 inch 4K display optimizations (3840x2160) - optimized for fullscreen display */
+@media screen and (min-width: 3840px) {
+    /* Remove all margins and padding to use full screen */
+    :fullscreen,
+    :-webkit-full-screen {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    :fullscreen body,
+    :-webkit-full-screen body {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    :fullscreen main,
+    :-webkit-full-screen main {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    /* Increase all text sizes for better readability */
+    :fullscreen h2,
+    :-webkit-full-screen h2 {
+        font-size: 3.5rem !important;
+    }
+
+    :fullscreen h3,
+    :-webkit-full-screen h3 {
+        font-size: 2.5rem !important;
+    }
+
+    :fullscreen .text-3xl,
+    :-webkit-full-screen .text-3xl {
+        font-size: 5rem !important;
+    }
+
+    :fullscreen .text-lg,
+    :-webkit-full-screen .text-lg {
+        font-size: 2.5rem !important;
+    }
+
+    :fullscreen .text-sm,
+    :-webkit-full-screen .text-sm {
+        font-size: 1.8rem !important;
+    }
+
+    :fullscreen .text-xs,
+    :-webkit-full-screen .text-xs {
+        font-size: 1.5rem !important;
+    }
+
+    /* Increase padding and spacing */
+    :fullscreen .p-6,
+    :-webkit-full-screen .p-6 {
+        padding: 4rem !important;
+    }
+
+    :fullscreen .px-4,
+    :-webkit-full-screen .px-4 {
+        padding-left: 2.5rem !important;
+        padding-right: 2.5rem !important;
+    }
+
+    :fullscreen .py-3,
+    :-webkit-full-screen .py-3 {
+        padding-top: 2rem !important;
+        padding-bottom: 2rem !important;
+    }
+
+    :fullscreen .gap-4,
+    :-webkit-full-screen .gap-4 {
+        gap: 2.5rem !important;
+    }
+
+    /* Increase icon sizes */
+    :fullscreen .w-10,
+    :-webkit-full-screen .w-10 {
+        width: 6rem !important;
+        height: 6rem !important;
+    }
+
+    /* Increase badge and tag sizes */
+    :fullscreen .px-2,
+    :-webkit-full-screen .px-2 {
+        padding-left: 2rem !important;
+        padding-right: 2rem !important;
+    }
+
+    :fullscreen .py-1,
+    :-webkit-full-screen .py-1 {
+        padding-top: 1rem !important;
+        padding-bottom: 1rem !important;
+    }
+
+    /* Increase button sizes */
+    :fullscreen button,
+    :-webkit-full-screen button {
+        font-size: 2rem !important;
+        padding: 1.5rem 2.5rem !important;
+    }
+
+    /* Increase table row heights */
+    :fullscreen td,
+    :fullscreen th,
+    :-webkit-full-screen td,
+    :-webkit-full-screen th {
+        padding: 2.5rem 2.5rem !important;
+    }
+
+    /* Maximize dashboard container usage - full screen without header */
+    :fullscreen #dashboard-container,
+    :-webkit-full-screen #dashboard-container {
+        padding: 3rem !important;
+        margin: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        min-height: 100vh !important;
+        max-width: 100vw !important;
+        max-height: 100vh !important;
+        box-sizing: border-box !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        overflow-y: auto !important;
+    }
+}
+
+/* Large display optimizations (2560x1440 and up) */
+@media screen and (min-width: 2560px) and (max-width: 3839px) {
+    :fullscreen h2,
+    :-webkit-full-screen h2 {
+        font-size: 2.5rem !important;
+    }
+
+    :fullscreen .text-sm,
+    :-webkit-full-screen .text-sm {
+        font-size: 1.25rem !important;
+    }
+
+    :fullscreen .px-4,
+    :-webkit-full-screen .px-4 {
+        padding-left: 1.5rem !important;
+        padding-right: 1.5rem !important;
+    }
+
+    :fullscreen td,
+    :fullscreen th,
+    :-webkit-full-screen td,
+    :-webkit-full-screen th {
+        padding: 1.5rem 1.5rem !important;
+    }
+}
+</style>
+{% endblock %}

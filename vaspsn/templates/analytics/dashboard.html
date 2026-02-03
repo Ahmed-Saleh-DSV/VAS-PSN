@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex justify-between items-center">
+        <h2 class="text-2xl font-bold text-gray-800">Business Analytics Dashboard</h2>
+        <div class="flex gap-3">
+            <div>
+                <label class="text-sm font-medium mr-2">Filter by Year:</label>
+                <select id="yearFilter" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" onchange="updateFilters()">
+                    <option value="">All Years</option>
+                    {% for year in available_years %}
+                    <option value="{{ year }}" {% if selected_year == year %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="text-sm font-medium mr-2">Filter by Month:</label>
+                <select id="monthFilter" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" onchange="updateFilters()">
+                    <option value="">All Months</option>
+                    <option value="01" {% if selected_month == '01' %}selected{% endif %}>January</option>
+                    <option value="02" {% if selected_month == '02' %}selected{% endif %}>February</option>
+                    <option value="03" {% if selected_month == '03' %}selected{% endif %}>March</option>
+                    <option value="04" {% if selected_month == '04' %}selected{% endif %}>April</option>
+                    <option value="05" {% if selected_month == '05' %}selected{% endif %}>May</option>
+                    <option value="06" {% if selected_month == '06' %}selected{% endif %}>June</option>
+                    <option value="07" {% if selected_month == '07' %}selected{% endif %}>July</option>
+                    <option value="08" {% if selected_month == '08' %}selected{% endif %}>August</option>
+                    <option value="09" {% if selected_month == '09' %}selected{% endif %}>September</option>
+                    <option value="10" {% if selected_month == '10' %}selected{% endif %}>October</option>
+                    <option value="11" {% if selected_month == '11' %}selected{% endif %}>November</option>
+                    <option value="12" {% if selected_month == '12' %}selected{% endif %}>December</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+    function updateFilters() {
+        const year = document.getElementById('yearFilter').value;
+        const month = document.getElementById('monthFilter').value;
+        let url = '?';
+        if (year) url += 'year=' + year;
+        if (month) url += (year ? '&' : '') + 'month=' + month;
+        window.location.href = url || '?';
+    }
+    </script>
+    
+    <!-- Key Performance Indicators -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-lg p-6 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-90">Total Jobs</p>
+                    <p class="text-3xl font-bold mt-1">{{ total_jobs }}</p>
+                </div>
+                <svg class="w-12 h-12 opacity-80" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/>
+                    <path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5z"/>
+                </svg>
+            </div>
+            <p class="text-sm mt-2 opacity-90">Paid: {{ paid_jobs }} | Unpaid: {{ unpaid_jobs }}</p>
+        </div>
+        
+        <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-lg p-6 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-90">Total Revenue</p>
+                    <p class="text-3xl font-bold mt-1">{{ '{:,.2f}'.format(total_revenue) }}</p>
+                </div>
+                <svg class="w-12 h-12 opacity-80" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"/>
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z"/>
+                </svg>
+            </div>
+            <p class="text-sm mt-2 opacity-90">Cost: {{ '{:,.2f}'.format(total_cost) }}</p>
+        </div>
+        
+        <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg shadow-lg p-6 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-90">Gross Profit</p>
+                    <p class="text-3xl font-bold mt-1">{{ '{:,.2f}'.format(total_profit) }}</p>
+                </div>
+                <svg class="w-12 h-12 opacity-80" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z"/>
+                </svg>
+            </div>
+            <p class="text-sm mt-2 opacity-90">Margin: {{ '{:.1f}'.format(avg_margin) }}%</p>
+        </div>
+        
+        <div class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg shadow-lg p-6 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-90">Resources Deployed</p>
+                    <p class="text-3xl font-bold mt-1">{{ total_resources }}</p>
+                </div>
+                <svg class="w-12 h-12 opacity-80" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/>
+                </svg>
+            </div>
+            <p class="text-sm mt-2 opacity-90">Manpower: {{ total_manpower }} | Trucks: {{ total_trucks }}</p>
+        </div>
+    </div>
+    
+    <!-- Revenue & Cost Breakdown -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-lg shadow p-4">
+            <h3 class="text-lg font-semibold mb-3 text-gray-800">Revenue Breakdown</h3>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between items-center p-2 bg-blue-50 rounded">
+                    <span class="text-gray-700">Manpower Revenue</span>
+                    <span class="font-bold text-blue-600">{{ '{:,.2f}'.format(manpower_revenue) }}</span>
+                </div>
+                <div class="flex justify-between items-center p-2 bg-green-50 rounded">
+                    <span class="text-gray-700">Transport Revenue</span>
+                    <span class="font-bold text-green-600">{{ '{:,.2f}'.format(truck_revenue) }}</span>
+                </div>
+                <div class="flex justify-between items-center p-2 bg-purple-50 rounded">
+                    <span class="text-gray-700">Packing Revenue</span>
+                    <span class="font-bold text-purple-600">{{ '{:,.2f}'.format(packing_revenue) }}</span>
+                </div>
+                <div class="flex justify-between items-center p-2 bg-orange-50 rounded">
+                    <span class="text-gray-700">Detention Charges</span>
+                    <span class="font-bold text-orange-600">{{ '{:,.2f}'.format(detention_revenue) }}</span>
+                </div>
+                <div class="flex justify-between items-center p-2 bg-indigo-50 rounded">
+                    <span class="text-gray-700">Entry Fees</span>
+                    <span class="font-bold text-indigo-600">{{ '{:,.2f}'.format(entry_revenue) }}</span>
+                </div>
+                {% if uncategorized_revenue > 0 %}
+                <div class="flex justify-between items-center p-2 bg-yellow-50 rounded">
+                    <span class="text-gray-700">Uncategorized</span>
+                    <span class="font-bold text-yellow-600">{{ '{:,.2f}'.format(uncategorized_revenue) }}</span>
+                </div>
+                {% endif %}
+                <div class="flex justify-between items-center p-2 bg-gray-200 rounded font-bold">
+                    <span class="text-gray-800">Total Revenue</span>
+                    <span class="text-gray-800">{{ '{:,.2f}'.format(total_revenue) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-4">
+            <h3 class="text-lg font-semibold mb-3 text-gray-800">Cost Breakdown</h3>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between items-center p-2 bg-blue-50 rounded">
+                    <span class="text-gray-700">Manpower Cost</span>
+                    <span class="font-bold text-red-600">{{ '{:,.2f}'.format(manpower_cost) }}</span>
+                </div>
+                <div class="flex justify-between items-center p-2 bg-green-50 rounded">
+                    <span class="text-gray-700">Transport Cost</span>
+                    <span class="font-bold text-red-600">{{ '{:,.2f}'.format(truck_cost) }}</span>
+                </div>
+                <div class="flex justify-between items-center p-2 bg-purple-50 rounded">
+                    <span class="text-gray-700">Packing Cost</span>
+                    <span class="font-bold text-red-600">{{ '{:,.2f}'.format(packing_cost) }}</span>
+                </div>
+                {% if uncategorized_cost > 0 %}
+                <div class="flex justify-between items-center p-2 bg-yellow-50 rounded">
+                    <span class="text-gray-700">Uncategorized Cost</span>
+                    <span class="font-bold text-yellow-600">{{ '{:,.2f}'.format(uncategorized_cost) }}</span>
+                </div>
+                {% endif %}
+                <div class="flex justify-between items-center p-2 bg-gray-200 rounded font-bold">
+                    <span class="text-gray-800">Total Cost</span>
+                    <span class="text-red-700">{{ '{:,.2f}'.format(total_cost) }}</span>
+                </div>
+                <div class="flex justify-between items-center p-2 bg-green-200 rounded font-bold">
+                    <span class="text-gray-800">Gross Profit</span>
+                    <span class="text-green-700">{{ '{:,.2f}'.format(total_profit) }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Resource Utilization -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-lg shadow p-4">
+            <h3 class="text-lg font-semibold mb-3 text-gray-800">Manpower Performance</h3>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Total Manpower Deployed:</span>
+                    <span class="font-bold text-blue-900">{{ total_manpower }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Revenue:</span>
+                    <span class="font-bold text-green-600">{{ '{:,.2f}'.format(manpower_revenue) }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Cost:</span>
+                    <span class="font-bold text-red-600">{{ '{:,.2f}'.format(manpower_cost) }}</span>
+                </div>
+                <div class="flex justify-between border-t pt-2">
+                    <span class="text-gray-700 font-semibold">Profit:</span>
+                    <span class="font-bold text-green-700">{{ '{:,.2f}'.format(manpower_profit) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-4">
+            <h3 class="text-lg font-semibold mb-3 text-gray-800">Transport Performance</h3>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Total Trucks Deployed:</span>
+                    <span class="font-bold text-blue-900">{{ total_trucks }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Revenue:</span>
+                    <span class="font-bold text-green-600">{{ '{:,.2f}'.format(transport_revenue) }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Cost:</span>
+                    <span class="font-bold text-red-600">{{ '{:,.2f}'.format(transport_cost) }}</span>
+                </div>
+                <div class="flex justify-between border-t pt-2">
+                    <span class="text-gray-700 font-semibold">Profit:</span>
+                    <span class="font-bold text-green-700">{{ '{:,.2f}'.format(transport_profit) }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Status -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-lg shadow p-4">
+            <h3 class="text-lg font-semibold mb-3 text-gray-800">Jobs Paid</h3>
+            <div class="space-y-2">
+                <p class="text-3xl font-bold text-green-600">{{ '{:,.2f}'.format(paid_invoices_value) }}</p>
+                <div class="text-sm text-gray-600">
+                    <p>{{ paid_invoices_count }} jobs paid</p>
+                    <p class="text-red-600">Cost: {{ '{:,.2f}'.format(paid_invoices_cost) }}</p>
+                    <p class="text-green-700 font-semibold">Profit: {{ '{:,.2f}'.format(paid_invoices_value - paid_invoices_cost) }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-4">
+            <h3 class="text-lg font-semibold mb-3 text-gray-800">Jobs Outstanding</h3>
+            <div class="space-y-2">
+                <p class="text-3xl font-bold text-red-600">{{ '{:,.2f}'.format(unpaid_invoices_value) }}</p>
+                <div class="text-sm text-gray-600">
+                    <p>{{ unpaid_invoices_count }} jobs outstanding</p>
+                    <p class="text-red-600">Cost: {{ '{:,.2f}'.format(unpaid_invoices_cost) }}</p>
+                    <p class="text-green-700 font-semibold">Profit: {{ '{:,.2f}'.format(unpaid_invoices_value - unpaid_invoices_cost) }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- PI Approval & Job Status -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">PI Approval Status</h3>
+            <div class="space-y-3">
+                {% for approval, count in pi_approval_stats %}
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-700">{{ approval or 'Pending' }}</span>
+                    <div class="flex items-center gap-2">
+                        <div class="w-32 bg-gray-200 rounded-full h-2">
+                            <div class="{% if approval == 'Approved' %}bg-green-500{% elif approval == 'Rejected' %}bg-red-500{% else %}bg-yellow-500{% endif %} h-2 rounded-full" style="width: {{ (count / total_jobs * 100) if total_jobs > 0 else 0 }}%"></div>
+                        </div>
+                        <span class="text-sm font-semibold text-gray-600 w-12 text-right">{{ count }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Job Status Distribution</h3>
+            <div class="space-y-3">
+                {% for status, count in jobs_by_status %}
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-700">{{ status or 'Unknown' }}</span>
+                    <div class="flex items-center gap-2">
+                        <div class="w-32 bg-gray-200 rounded-full h-2">
+                            <div class="{% if status == 'Paid' %}bg-green-600{% else %}bg-orange-500{% endif %} h-2 rounded-full" style="width: {{ (count / total_jobs * 100) if total_jobs > 0 else 0 }}%"></div>
+                        </div>
+                        <span class="text-sm font-semibold text-gray-600 w-12 text-right">{{ count }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Approvers & Requesters Performance -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Top Approvers by Revenue</h3>
+            <div class="overflow-x-auto">
+                <table class="min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-600">Approver</th>
+                            <th class="px-4 py-2 text-right text-xs font-medium text-gray-600">Jobs</th>
+                            <th class="px-4 py-2 text-right text-xs font-medium text-gray-600">Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for approver, count, revenue in top_approvers %}
+                        <tr class="border-t">
+                            <td class="px-4 py-2 text-sm">{{ approver or 'Not Assigned' }}</td>
+                            <td class="px-4 py-2 text-sm text-right">{{ count }}</td>
+                            <td class="px-4 py-2 text-sm text-right font-semibold text-green-600">{{ '{:,.2f}'.format(revenue) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Top Requesters by Volume</h3>
+            <div class="overflow-x-auto">
+                <table class="min-w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-600">Requester</th>
+                            <th class="px-4 py-2 text-right text-xs font-medium text-gray-600">Jobs</th>
+                            <th class="px-4 py-2 text-right text-xs font-medium text-gray-600">Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for requester, count, revenue in top_requesters %}
+                        <tr class="border-t">
+                            <td class="px-4 py-2 text-sm">{{ requester or 'Not Assigned' }}</td>
+                            <td class="px-4 py-2 text-sm text-right">{{ count }}</td>
+                            <td class="px-4 py-2 text-sm text-right font-semibold text-blue-600">{{ '{:,.2f}'.format(revenue) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Monthly Revenue Trend -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-lg font-semibold mb-4 text-gray-800">Monthly Revenue & Cost Trend</h3>
+        <div class="space-y-4">
+            {% for month, revenue, cost in monthly_data %}
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-gray-700 font-medium">{{ month }}</span>
+                    <div class="flex gap-4">
+                        <span class="text-green-600">Revenue: {{ '{:,.2f}'.format(revenue or 0) }}</span>
+                        <span class="text-red-600">Cost: {{ '{:,.2f}'.format(cost or 0) }}</span>
+                        <span class="text-blue-600 font-semibold">Profit: {{ '{:,.2f}'.format((revenue or 0) - (cost or 0)) }}</span>
+                    </div>
+                </div>
+                <div class="relative w-full bg-gray-200 rounded-full h-3">
+                    <div class="bg-green-500 h-3 rounded-full absolute" style="width: {{ (revenue / total_revenue * 100) if total_revenue > 0 else 0 }}%"></div>
+                    <div class="bg-red-500 h-3 rounded-full absolute" style="width: {{ (cost / total_revenue * 100) if total_revenue > 0 else 0 }}%; opacity: 0.6"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Invoice & PI Tracking -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Invoice Summary</h3>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                    <span class="text-gray-700">Total Invoiced</span>
+                    <span class="text-lg font-bold text-green-600">{{ '{:,.2f}'.format(total_invoiced) }}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                    <div>
+                        <span class="text-gray-700">Pending Invoices</span>
+                        <p class="text-xs text-gray-500">{{ pending_invoice_count }} jobs without invoice</p>
+                    </div>
+                    <span class="text-lg font-bold text-orange-600">{{ '{:,.2f}'.format(pending_invoice_value) }}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                    <span class="text-gray-700">Jobs with Invoice</span>
+                    <span class="text-lg font-bold text-blue-600">{{ jobs_with_invoice }} / {{ total_jobs }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">PI Summary</h3>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                    <span class="text-gray-700">Total PI Value</span>
+                    <span class="text-lg font-bold text-purple-600">{{ '{:,.2f}'.format(total_pi_value) }}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                    <span class="text-gray-700">Approved PIs</span>
+                    <span class="text-lg font-bold text-green-600">{{ approved_pi_count }} / {{ total_jobs }}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                    <span class="text-gray-700">Pending Approval</span>
+                    <span class="text-lg font-bold text-yellow-600">{{ pending_pi_count }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Truck Type Distribution -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-lg font-semibold mb-4 text-gray-800">Truck Type Distribution</h3>
+        <div class="overflow-x-auto">
+            <table class="min-w-full">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-600">Truck Type</th>
+                        <th class="px-4 py-2 text-right text-xs font-medium text-gray-600">Count</th>
+                        <th class="px-4 py-2 text-right text-xs font-medium text-gray-600">Revenue</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for truck_type, count, revenue in truck_type_stats %}
+                    <tr class="border-t">
+                        <td class="px-4 py-2 text-sm">{{ truck_type }}</td>
+                        <td class="px-4 py-2 text-sm text-right">{{ count }}</td>
+                        <td class="px-4 py-2 text-sm text-right font-semibold text-blue-600">{{ '{:,.2f}'.format(revenue) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

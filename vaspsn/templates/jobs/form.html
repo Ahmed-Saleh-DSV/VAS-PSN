@@ -1,0 +1,756 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="bg-white rounded-lg shadow p-6 max-w-4xl mx-auto">
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold">{% if job %}Edit Job{% else %}New Job{% endif %}</h2>
+    </div>
+    <form method="POST" enctype="multipart/form-data" class="space-y-6" id="jobForm">
+        <!-- Job Status -->
+        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <label class="block text-sm font-medium mb-2">Job Status</label>
+            <select name="job_status" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white">
+                <option value="Planned" {% if job and job.job_status == 'Planned' %}selected{% elif not job %}selected{% endif %}>Planned</option>
+                <option value="Ongoing" {% if job and (job.job_status == 'Ongoing' or job.job_status == 'In Progress') %}selected{% endif %}>Ongoing</option>
+                <option value="Complete" {% if job and job.job_status == 'Complete' %}selected{% endif %}>Complete</option>
+            </select>
+        </div>
+
+        <!-- Service Type Selection First -->
+        <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+            <label class="block text-sm font-medium mb-2">Service Type *</label>
+            <select name="job_type" id="serviceType" required
+                    class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white">
+                <option value="">-- Select Service Type --</option>
+                <option value="Delivery" {% if job and job.job_type == 'Delivery' %}selected{% endif %}>Delivery</option>
+                <option value="Storage" {% if job and job.job_type == 'Storage' %}selected{% endif %}>Storage</option>
+                <option value="Relocation" {% if job and job.job_type == 'Relocation' %}selected{% endif %}>Relocation</option>
+            </select>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Job Details *</label>
+                <input type="text" name="job_code" required value="{{ job.job_code if job else '' }}"
+                       class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Date *</label>
+                <input type="date" name="date" required value="{{ job.date.strftime('%Y-%m-%d') if job else '' }}"
+                       class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Client</label>
+                <input type="text" name="client" value="{{ job.client if job else 'PSN' }}"
+                       class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Requester</label>
+                <input type="text" name="requester" value="{{ job.requester if job else '' }}"
+                       class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Approved by</label>
+                <input type="text" name="approved_by" value="{{ job.approved_by if job else '' }}"
+                       class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+        </div>
+
+        <!-- Delivery Section -->
+        <div id="deliverySection" class="border-t pt-4">
+            <h3 class="text-lg font-semibold mb-3">Delivery Details</h3>
+
+            <div class="border-b pb-4 mb-4">
+                <h4 class="font-medium mb-3">Helper Manpower</h4>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Quantity</label>
+                        <input type="number" name="helper_qty" id="helperQty" value="{{ job.helper_qty if job and job.helper_qty else (job.manpower_qty if job and job.manpower_qty and not job.technician_qty else 0) }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Unit Cost</label>
+                        <input type="number" step="0.01" name="helper_unit_cost" id="helperUnitCost"
+                               value="{{ job.helper_unit_cost if job and job.helper_unit_cost else 100 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Unit Selling</label>
+                        <input type="number" step="0.01" name="helper_unit_selling" id="helperUnitSelling"
+                               value="{{ job.helper_unit_selling if job and job.helper_unit_selling else 250 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="flex items-center mt-6">
+                            <input type="checkbox" name="helper_is_public_holiday" id="helperPublicHoliday" value="true"
+                                   {% if job and job.helper_is_public_holiday %}checked{% endif %}
+                                   class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                            <span class="ml-2 text-sm font-medium">Public Holiday</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-b pb-4 mb-4">
+                <h4 class="font-medium mb-3">Technician Manpower</h4>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Quantity</label>
+                        <input type="number" name="technician_qty" id="technicianQty" value="{{ job.technician_qty if job and job.technician_qty else 0 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Unit Cost</label>
+                        <input type="number" step="0.01" name="technician_unit_cost" id="technicianUnitCost"
+                               value="{{ job.technician_unit_cost if job and job.technician_unit_cost else 300 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Unit Selling</label>
+                        <input type="number" step="0.01" name="technician_unit_selling" id="technicianUnitSelling"
+                               value="{{ job.technician_unit_selling if job and job.technician_unit_selling else 500 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="flex items-center mt-6">
+                            <input type="checkbox" name="technician_is_public_holiday" id="technicianPublicHoliday" value="true"
+                                   {% if job and job.technician_is_public_holiday %}checked{% endif %}
+                                   class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                            <span class="ml-2 text-sm font-medium">Public Holiday</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-b pb-4 mb-4">
+                <h4 class="font-medium mb-3">Packing Material</h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Quantity</label>
+                        <input type="number" name="packing_qty" id="packingQty" value="{{ job.packing_qty if job else 0 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Unit Cost</label>
+                        <input type="number" step="0.01" name="packing_unit_cost" id="packingUnitCost"
+                               value="{{ job.packing_unit_cost if job else 0 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Unit Selling</label>
+                        <input type="number" step="0.01" name="packing_unit_selling" id="packingUnitSelling"
+                               value="{{ job.packing_unit_selling if job else 0 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h4 class="font-medium mb-3">Truck Details</h4>
+                <div id="trucksContainer">
+                    {% if job and job.truck_type %}
+                        {% set truck_items = job.truck_type.split(', ') %}
+                        {% set total_selling = job.truck_total_selling if job.truck_total_selling else 0 %}
+                        {% set total_cost = job.truck_total_cost if job.truck_total_cost else 0 %}
+                        {% set total_qty = job.truck_qty if job.truck_qty else 0 %}
+                        {% set first_item = truck_items[0] %}
+                        {% set parts = first_item.split('x ') %}
+                        {% if parts|length == 2 %}
+                            {% for item in truck_items %}
+                                {% set parts = item.split('x ') %}
+                                {% if parts|length == 2 %}
+                                    {% set qty = parts[0]|int %}
+                                    {% set ttype = parts[1] %}
+                                    {% set unit_selling = (total_selling / total_qty)|round(2) if total_qty else 0 %}
+                                    {% set unit_cost = (total_cost / total_qty)|round(2) if total_qty else 0 %}
+                                    <div class="truck-item border-b pb-4 mb-4">
+                                        {% if not loop.first %}
+                                        <div class="flex justify-between items-start mb-2">
+                                            <h5 class="font-medium text-sm">Additional Truck</h5>
+                                            <button type="button" class="remove-truck text-red-600 hover:text-red-800">✕ Remove</button>
+                                        </div>
+                                        {% endif %}
+                                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                            <div>
+                                                <label class="block text-sm font-medium mb-1">Truck Quantity</label>
+                                                <input type="number" name="truck_qty[]" class="truck-qty w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="{{ qty }}">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium mb-1">Truck Type</label>
+                                                <select name="truck_type[]" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                                    <option value="">Select Type</option>
+                                                    <option value="1 Ton" {% if ttype == '1 Ton' %}selected{% endif %}>1 Ton</option>
+                                                    <option value="3Ton" {% if ttype == '3Ton' %}selected{% endif %}>3Ton</option>
+                                                    <option value="7Ton" {% if ttype == '7Ton' %}selected{% endif %}>7Ton</option>
+                                                    <option value="10Ton" {% if ttype == '10Ton' %}selected{% endif %}>10Ton</option>
+                                                    <option value="Flatbed" {% if ttype == 'Flatbed' %}selected{% endif %}>Flatbed</option>
+                                                    <option value="Curtainside" {% if ttype == 'Curtainside' %}selected{% endif %}>Curtainside</option>
+                                                    <option value="Recovery" {% if ttype == 'Recovery' %}selected{% endif %}>Recovery</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium mb-1">Unit Selling</label>
+                                                <input type="number" step="0.01" name="truck_unit_selling[]" class="truck-selling w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="{{ unit_selling }}">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium mb-1">Unit Cost (Auto: 75%)</label>
+                                                <input type="number" step="0.01" name="truck_unit_cost[]" class="truck-cost w-full px-4 py-2 border rounded-lg bg-gray-100" readonly value="{{ unit_cost }}">
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            {% set ttype = job.truck_type %}
+                            {% set qty = job.truck_qty if job.truck_qty else 0 %}
+                            {% set unit_selling = (total_selling / total_qty)|round(2) if total_qty else 0 %}
+                            {% set unit_cost = (total_cost / total_qty)|round(2) if total_qty else 0 %}
+                            <div class="truck-item border-b pb-4 mb-4">
+                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Truck Quantity</label>
+                                        <input type="number" name="truck_qty[]" class="truck-qty w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="{{ qty }}">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Truck Type</label>
+                                        <select name="truck_type[]" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                            <option value="">Select Type</option>
+                                            <option value="1 Ton" {% if ttype == '1 Ton' %}selected{% endif %}>1 Ton</option>
+                                            <option value="3 Ton" {% if ttype == '3 Ton' %}selected{% endif %}>3 Ton</option>
+                                            <option value="3Ton" {% if ttype == '3Ton' %}selected{% endif %}>3Ton</option>
+                                            <option value="7Ton" {% if ttype == '7Ton' %}selected{% endif %}>7Ton</option>
+                                            <option value="10Ton" {% if ttype == '10Ton' %}selected{% endif %}>10Ton</option>
+                                            <option value="FB" {% if ttype == 'FB' %}selected{% endif %}>Flatbed</option>
+                                            <option value="Flatbed" {% if ttype == 'Flatbed' %}selected{% endif %}>Flatbed</option>
+                                            <option value="Curtainside" {% if ttype == 'Curtainside' %}selected{% endif %}>Curtainside</option>
+                                            <option value="Recovery" {% if ttype == 'Recovery' %}selected{% endif %}>Recovery</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Unit Selling</label>
+                                        <input type="number" step="0.01" name="truck_unit_selling[]" class="truck-selling w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="{{ unit_selling }}">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Unit Cost (Auto: 75%)</label>
+                                        <input type="number" step="0.01" name="truck_unit_cost[]" class="truck-cost w-full px-4 py-2 border rounded-lg bg-gray-100" readonly value="{{ unit_cost }}">
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="truck-item border-b pb-4 mb-4">
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Truck Quantity</label>
+                                    <input type="number" name="truck_qty[]" class="truck-qty w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Truck Type</label>
+                                    <select name="truck_type[]" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                        <option value="">Select Type</option>
+                                        <option value="1 Ton">1 Ton</option>
+                                        <option value="3Ton">3Ton</option>
+                                        <option value="7Ton">7Ton</option>
+                                        <option value="10Ton">10Ton</option>
+                                        <option value="Flatbed">Flatbed</option>
+                                        <option value="Curtainside">Curtainside</option>
+                                        <option value="Recovery">Recovery</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Unit Selling</label>
+                                    <input type="number" step="0.01" name="truck_unit_selling[]" class="truck-selling w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Unit Cost (Auto: 75%)</label>
+                                    <input type="number" step="0.01" name="truck_unit_cost[]" class="truck-cost w-full px-4 py-2 border rounded-lg bg-gray-100" readonly value="0">
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+                <button type="button" id="addTruckBtn" class="mt-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+                    + Add Another Truck
+                </button>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Detention Hours</label>
+                        <input type="number" step="0.5" name="detention_hours" id="detentionHours"
+                               value="{{ job.detention_hours if job and job.detention_hours else 0 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Detention Cost (Auto: 60/hr)</label>
+                        <input type="number" step="0.01" name="detention_cost" id="detentionCost" readonly
+                               value="{{ job.detention_cost if job and job.detention_cost else 0 }}"
+                               class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Detention Revenue (Auto: 60/hr)</label>
+                        <input type="number" step="0.01" name="detention_charges" id="detentionCharges" readonly
+                               value="{{ job.detention_charges if job and job.detention_charges else 0 }}"
+                               class="w-full px-4 py-2 border rounded-lg bg-gray-100">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Entry Quantity</label>
+                        <input type="number" name="entry_qty" id="entryQty"
+                               value="{{ job.entry_qty if job and job.entry_qty else 0 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Entry Charges (Default: 35 AED/entry)</label>
+                        <input type="number" step="0.01" name="entry_charges" id="entryCharges"
+                               value="{{ job.entry_charges if job else 0 }}"
+                               class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Storage Section -->
+        <div id="storageSection" class="border-t pt-4 hidden">
+            <h3 class="text-lg font-semibold mb-3">Storage Details</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Period From</label>
+                    <input type="date" name="storage_period_from" id="storagePeriodFrom"
+                           value="{% if job and job.job_type == 'Storage' and job.storage_description and 'Period:' in job.storage_description %}{{ job.storage_description.split('Period:')[1].split('to')[0].strip() }}{% endif %}"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Period To</label>
+                    <input type="date" name="storage_period_to" id="storagePeriodTo"
+                           value="{% if job and job.job_type == 'Storage' and job.storage_description and 'to' in job.storage_description %}{{ job.storage_description.split('to')[1].strip() }}{% endif %}"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Total Cost</label>
+                    <input type="number" step="0.01" name="storage_cost" id="storageCost"
+                           value="{{ job.other_cost if job and job.job_type == 'Storage' else 0 }}"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Total Revenue</label>
+                    <input type="number" step="0.01" name="storage_revenue" id="storageRevenue"
+                           value="{{ job.other_revenue if job and job.job_type == 'Storage' else 0 }}"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Relocation Section -->
+        <div id="relocationSection" class="border-t pt-4 hidden">
+            <h3 class="text-lg font-semibold mb-3">Relocation Details</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Total Cost</label>
+                    <input type="number" step="0.01" name="relocation_cost" id="relocationCost"
+                           value="{{ job.other_cost if job and job.job_type == 'Relocation' else 0 }}"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Total Revenue</label>
+                    <input type="number" step="0.01" name="relocation_revenue" id="relocationRevenue"
+                           value="{{ job.other_revenue if job and job.job_type == 'Relocation' else 0 }}"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t pt-4">
+            <h3 class="text-lg font-semibold mb-3">Supporting Documents</h3>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">
+                    Attach Supporting Documents (PDF, Excel, Word, Image, Email)
+                </label>
+                <div id="fileInputsContainer">
+                    <div class="file-input-wrapper bg-blue-50 border-2 border-dashed border-blue-300 rounded-lg p-6 text-center mb-3">
+                        <div class="mb-3">
+                            <svg class="mx-auto h-12 w-12 text-blue-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">
+                            <strong>Click to browse</strong> or drag and drop files here
+                        </p>
+                        <input type="file" name="supporting_documents" class="supporting-docs-input hidden" multiple 
+                               accept=".pdf,.xlsx,.xls,.doc,.docx,.jpg,.jpeg,.png,.eml,.msg">
+                        <button type="button" class="browse-files-btn bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            Browse Files
+                        </button>
+                        <div class="file-preview mt-3 space-y-2"></div>
+                    </div>
+                </div>
+                <button type="button" id="addAnotherFileBtn" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    + Add Another File
+                </button>
+                {% if job and job.supporting_document %}
+                <p class="mt-3 text-sm text-gray-600">
+                    Current files: <a href="{{ url_for('jobs.view_combined_documents', job_id=job.id) }}" target="_blank" class="text-blue-600 hover:underline font-medium">View All (Combined PDF)</a>
+                </p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="border-t pt-4">
+            <h3 class="text-lg font-semibold mb-3">Commercial Details</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">PI Number</label>
+                    <input type="text" name="pi_no" value="{{ job.pi_no if job else '' }}"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">PI Approval</label>
+                    <select name="pi_approval" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="Pending" {% if job and job.pi_approval == 'Pending' %}selected{% endif %}>Pending</option>
+                        <option value="Approved" {% if job and job.pi_approval == 'Approved' %}selected{% endif %}>Approved</option>
+                        <option value="Rejected" {% if job and job.pi_approval == 'Rejected' %}selected{% endif %}>Rejected</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Payment Status</label>
+                    <select name="payment_status" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="Unpaid" {% if job and job.job_status == 'Unpaid' %}selected{% elif not job %}selected{% endif %}>Unpaid</option>
+                        <option value="Paid" {% if job and job.job_status == 'Paid' %}selected{% endif %}>Paid</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Invoice Number</label>
+                    <input type="text" name="invoice_no" value="{{ job.invoice_no if job else '' }}"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">PO Number</label>
+                    <input type="text" name="po_no" value="{{ job.po_no if job else '' }}"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+        </div>
+
+        <div class="flex gap-4">
+            <button type="submit" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700">
+                Save Job
+            </button>
+            <a href="{{ url_for('jobs.list_jobs') }}" class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+// Store original values
+let helperOriginalCost = 100;
+let helperOriginalSelling = 250;
+let technicianOriginalCost = 300;
+let technicianOriginalSelling = 500;
+
+function updateServiceTypeFields() {
+    const serviceType = document.getElementById('serviceType').value;
+    const deliverySection = document.getElementById('deliverySection');
+    const storageSection = document.getElementById('storageSection');
+    const relocationSection = document.getElementById('relocationSection');
+
+    deliverySection.classList.add('hidden');
+    storageSection.classList.add('hidden');
+    relocationSection.classList.add('hidden');
+
+    if (serviceType === 'Delivery') {
+        deliverySection.classList.remove('hidden');
+    } else if (serviceType === 'Storage') {
+        storageSection.classList.remove('hidden');
+        // Only clear truck fields if they're currently zero
+        if (parseInt(document.getElementById('truckQty').value || 0) === 0) {
+            document.getElementById('truckQty').value = 0;
+            document.querySelector('[name="truck_type"]').value = '';
+            document.getElementById('truckUnitSelling').value = 0;
+        }
+    } else if (serviceType === 'Relocation') {
+        relocationSection.classList.remove('hidden');
+        // Only clear truck fields if they're currently zero
+        if (parseInt(document.getElementById('truckQty').value || 0) === 0) {
+            document.getElementById('truckQty').value = 0;
+            document.querySelector('[name="truck_type"]').value = '';
+            document.getElementById('truckUnitSelling').value = 0;
+        }
+    }
+}
+
+function updateTruckCost() {
+    // Update all truck costs based on selling price
+    document.querySelectorAll('.truck-selling').forEach((sellingInput, index) => {
+        const selling = parseFloat(sellingInput.value) || 0;
+        const costInput = document.querySelectorAll('.truck-cost')[index];
+        if (costInput) {
+            costInput.value = (selling * 0.75).toFixed(2);
+        }
+    });
+}
+
+function updateDetentionCharges() {
+    const hours = parseFloat(document.getElementById('detentionHours').value) || 0;
+    document.getElementById('detentionCost').value = (hours * 60).toFixed(2);
+    document.getElementById('detentionCharges').value = (hours * 60).toFixed(2);
+}
+
+function updateEntryCharges() {
+    const qty = parseFloat(document.getElementById('entryQty').value) || 0;
+    // Always auto-calculate: 35 AED per entry
+    document.getElementById('entryCharges').value = (qty * 35).toFixed(2);
+}
+
+function addTruckRow() {
+    const container = document.getElementById('trucksContainer');
+    const truckItem = document.createElement('div');
+    truckItem.className = 'truck-item border-b pb-4 mb-4';
+    truckItem.innerHTML = `
+        <div class="flex justify-between items-start mb-2">
+            <h5 class="font-medium text-sm">Additional Truck</h5>
+            <button type="button" class="remove-truck text-red-600 hover:text-red-800">✕ Remove</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Truck Quantity</label>
+                <input type="number" name="truck_qty[]" class="truck-qty w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="0">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Truck Type</label>
+                <select name="truck_type[]" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">Select Type</option>
+                    <option value="1 Ton">1 Ton</option>
+                    <option value="3Ton">3Ton</option>
+                    <option value="7Ton">7Ton</option>
+                    <option value="10Ton">10Ton</option>
+                    <option value="Flatbed">Flatbed</option>
+                    <option value="Curtainside">Curtainside</option>
+                    <option value="Recovery">Recovery</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Unit Selling</label>
+                <input type="number" step="0.01" name="truck_unit_selling[]" class="truck-selling w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" value="0">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Unit Cost (Auto: 75%)</label>
+                <input type="number" step="0.01" name="truck_unit_cost[]" class="truck-cost w-full px-4 py-2 border rounded-lg bg-gray-100" readonly value="0">
+            </div>
+        </div>
+    `;
+    container.appendChild(truckItem);
+
+    // Add event listener for the new truck selling input
+    const newSellingInput = truckItem.querySelector('.truck-selling');
+    newSellingInput.addEventListener('input', updateTruckCost);
+
+    // Add event listener for remove button
+    truckItem.querySelector('.remove-truck').addEventListener('click', function() {
+        truckItem.remove();
+    });
+}
+
+function updateHelperCosts() {
+    const isPublicHoliday = document.getElementById('helperPublicHoliday').checked;
+    const multiplier = isPublicHoliday ? 1.5 : 1;
+
+    document.getElementById('helperUnitCost').value = (helperOriginalCost * multiplier).toFixed(2);
+    document.getElementById('helperUnitSelling').value = (helperOriginalSelling * multiplier).toFixed(2);
+}
+
+function updateTechnicianCosts() {
+    const isPublicHoliday = document.getElementById('technicianPublicHoliday').checked;
+    const multiplier = isPublicHoliday ? 1.5 : 1;
+
+    document.getElementById('technicianUnitCost').value = (technicianOriginalCost * multiplier).toFixed(2);
+    document.getElementById('technicianUnitSelling').value = (technicianOriginalSelling * multiplier).toFixed(2);
+}
+
+function updateHelperOriginals() {
+    if (!document.getElementById('helperPublicHoliday').checked) {
+        helperOriginalCost = parseFloat(document.getElementById('helperUnitCost').value) || 100;
+        helperOriginalSelling = parseFloat(document.getElementById('helperUnitSelling').value) || 250;
+    }
+}
+
+function updateTechnicianOriginals() {
+    if (!document.getElementById('technicianPublicHoliday').checked) {
+        technicianOriginalCost = parseFloat(document.getElementById('technicianUnitCost').value) || 300;
+        technicianOriginalSelling = parseFloat(document.getElementById('technicianUnitSelling').value) || 500;
+    }
+}
+
+// Event listeners
+document.getElementById('serviceType').addEventListener('change', updateServiceTypeFields);
+document.getElementById('detentionHours').addEventListener('input', updateDetentionCharges);
+document.getElementById('entryQty').addEventListener('input', updateEntryCharges);
+document.getElementById('helperPublicHoliday').addEventListener('change', updateHelperCosts);
+document.getElementById('technicianPublicHoliday').addEventListener('change', updateTechnicianCosts);
+document.getElementById('helperUnitCost').addEventListener('input', updateHelperOriginals);
+document.getElementById('helperUnitSelling').addEventListener('input', updateHelperOriginals);
+document.getElementById('technicianUnitCost').addEventListener('input', updateTechnicianOriginals);
+document.getElementById('technicianUnitSelling').addEventListener('input', updateTechnicianOriginals);
+document.getElementById('addTruckBtn').addEventListener('click', addTruckRow);
+
+// Add event listeners for all truck selling inputs
+document.querySelectorAll('.truck-selling').forEach(input => {
+    input.addEventListener('input', updateTruckCost);
+});
+
+// Add event listeners for existing remove buttons
+document.querySelectorAll('.remove-truck').forEach(button => {
+    button.addEventListener('click', function() {
+        this.closest('.truck-item').remove();
+    });
+});
+
+// File selection handling with visual feedback
+function setupFileInput(wrapper) {
+    const fileInput = wrapper.querySelector('.supporting-docs-input');
+    const browseBtn = wrapper.querySelector('.browse-files-btn');
+    const filePreview = wrapper.querySelector('.file-preview');
+    const dropZone = wrapper;
+
+    // Click browse button to open file picker
+    browseBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        fileInput.click();
+    });
+
+    // Show selected files with individual preview
+    fileInput.addEventListener('change', function(e) {
+        const files = Array.from(e.target.files);
+        filePreview.innerHTML = '';
+
+        if (files.length > 0) {
+            const header = document.createElement('p');
+            header.className = 'text-sm font-medium text-green-600 mb-2';
+            header.textContent = `${files.length} file(s) selected:`;
+            filePreview.appendChild(header);
+
+            files.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'flex items-center justify-between bg-gray-50 p-2 rounded';
+
+                const fileName = document.createElement('span');
+                fileName.className = 'text-sm text-gray-700 truncate';
+                fileName.textContent = `${index + 1}. ${file.name}`;
+
+                const fileSize = document.createElement('span');
+                fileSize.className = 'text-xs text-gray-500 ml-2';
+                fileSize.textContent = `(${(file.size / 1024).toFixed(1)} KB)`;
+
+                fileItem.appendChild(fileName);
+                fileItem.appendChild(fileSize);
+                filePreview.appendChild(fileItem);
+            });
+        }
+    });
+
+    // Drag and drop support
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, preventDefaults, false);
+    });
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, function() {
+            dropZone.classList.add('border-blue-500', 'bg-blue-100');
+        }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, function() {
+            dropZone.classList.remove('border-blue-500', 'bg-blue-100');
+        }, false);
+    });
+
+    dropZone.addEventListener('drop', function(e) {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+
+        // Create a new FileList-like object
+        const dataTransfer = new DataTransfer();
+        Array.from(files).forEach(file => {
+            dataTransfer.items.add(file);
+        });
+
+        fileInput.files = dataTransfer.files;
+
+        // Trigger change event manually
+        const event = new Event('change', { bubbles: true });
+        fileInput.dispatchEvent(event);
+    }, false);
+}
+
+// Setup initial file input
+document.querySelectorAll('.file-input-wrapper').forEach(wrapper => {
+    setupFileInput(wrapper);
+});
+
+// Add another file input
+document.getElementById('addAnotherFileBtn').addEventListener('click', function(e) {
+    e.preventDefault();
+    const container = document.getElementById('fileInputsContainer');
+    const newWrapper = document.createElement('div');
+    newWrapper.className = 'file-input-wrapper bg-blue-50 border-2 border-dashed border-blue-300 rounded-lg p-6 text-center mb-3';
+    newWrapper.innerHTML = `
+        <div class="mb-3">
+            <svg class="mx-auto h-12 w-12 text-blue-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </div>
+        <p class="text-sm text-gray-600 mb-2">
+            <strong>Click to browse</strong> or drag and drop files here
+        </p>
+        <input type="file" name="supporting_documents" class="supporting-docs-input hidden" multiple 
+               accept=".pdf,.xlsx,.xls,.doc,.docx,.jpg,.jpeg,.png,.eml,.msg">
+        <button type="button" class="browse-files-btn bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            Browse Files
+        </button>
+        <button type="button" class="remove-file-input ml-2 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">
+            Remove
+        </button>
+        <div class="file-preview mt-3 space-y-2"></div>
+    `;
+
+    container.appendChild(newWrapper);
+    setupFileInput(newWrapper);
+
+    // Add remove button handler
+    newWrapper.querySelector('.remove-file-input').addEventListener('click', function(e) {
+        e.preventDefault();
+        newWrapper.remove();
+    });
+});
+
+// Initialize
+updateServiceTypeFields();
+updateTruckCost();
+updateDetentionCharges();
+updateEntryCharges();
+
+helperOriginalCost = parseFloat(document.getElementById('helperUnitCost').value) || 100;
+helperOriginalSelling = parseFloat(document.getElementById('helperUnitSelling').value) || 250;
+technicianOriginalCost = parseFloat(document.getElementById('technicianUnitCost').value) || 300;
+technicianOriginalSelling = parseFloat(document.getElementById('technicianUnitSelling').value) || 500;
+
+if (document.getElementById('helperPublicHoliday').checked) {
+    helperOriginalCost = helperOriginalCost / 1.5;
+    helperOriginalSelling = helperOriginalSelling / 1.5;
+}
+if (document.getElementById('technicianPublicHoliday').checked) {
+    technicianOriginalCost = technicianOriginalCost / 1.5;
+    technicianOriginalSelling = technicianOriginalSelling / 1.5;
+}
+</script>
+{% endblock %}

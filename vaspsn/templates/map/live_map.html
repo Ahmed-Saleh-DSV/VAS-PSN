@@ -1,0 +1,1544 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="h-screen flex flex-col">
+    <!-- Header -->
+    <div class="bg-white shadow-sm px-6 py-4 border-b">
+        <h2 class="text-2xl font-bold text-gray-800">Live Operations Map</h2>
+        <p class="text-sm text-gray-600">Real-time tracking of manpower, trucks, and jobs</p>
+    </div>
+
+    <!-- Main Content -->
+    <div id="main-content" class="flex-1 flex overflow-hidden">
+        <!-- Fullscreen Toggle Button -->
+        <button id="fullscreen-btn" class="fixed top-20 right-4 z-30 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-blue-700 active:bg-blue-800 transition-all flex items-center gap-2">
+            <span id="fullscreen-icon">⛶</span>
+            <span id="fullscreen-text">Fullscreen</span>
+        </button>
+
+        <!-- Auto-Refresh Toggle Button (Admin Only) -->
+        {% if current_user.email == 'mohamad.jawad@dsv.com' %}
+        <button id="auto-refresh-toggle" class="fixed top-20 right-48 z-30 bg-purple-600 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-purple-700 active:bg-purple-800 transition-all flex items-center gap-2">
+            <span>🔄</span>
+            <span id="auto-refresh-text">Auto-Refresh: OFF</span>
+        </button>
+        {% endif %}
+
+        <!-- Left Panel - Manpower -->
+        <div id="left-panel" class="w-64 bg-white border-r overflow-y-auto transition-all duration-300 flex flex-col">
+            <div class="p-4 bg-blue-50 border-b sticky top-0">
+                <h3 class="text-lg font-semibold text-gray-800 flex items-center justify-between">
+                    <span>👥 Manpower</span>
+                    <button onclick="openAddManpowerModal()" class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">
+                        + Add
+                    </button>
+                </h3>
+            </div>
+            <div id="manpower-list" class="p-4 space-y-3 flex-1">
+                <!-- Manpower will be dynamically loaded with assignment status -->
+            </div>
+            <div class="p-2 bg-gray-50 border-t sticky bottom-0">
+                <img src="/static/DSV_Logo.png" alt="DSV Logo" class="h-6 mx-auto">
+            </div>
+        </div>
+
+        <!-- Center Panel - Map -->
+        <div id="map-panel" class="flex-1 flex flex-col bg-gray-100">
+            <div id="map-container" class="flex-1 relative" style="z-index: 1;">
+                <!-- UAE Map with Leaflet -->
+                <div id="uae-map" style="height: 100%; width: 100%; position: relative; z-index: 1;"></div>
+
+                <!-- Add Location Button - Top Right Corner -->
+                <button id="add-location-btn" class="absolute top-2 right-2 z-10 px-2 py-1 text-xs bg-purple-600 hover:bg-purple-700 text-white rounded shadow-lg flex items-center gap-1 transition">
+                    <span>📌</span> Add Location
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Panel - Trucks -->
+        <div id="right-panel" class="w-64 bg-white border-l overflow-y-auto transition-all duration-300">
+            <div class="p-4 bg-orange-50 border-b sticky top-0">
+                <h3 class="text-lg font-semibold text-gray-800 flex items-center justify-between">
+                    <span>🚛 Trucks</span>
+                    <button onclick="openAddTruckModal()" class="bg-orange-600 text-white px-3 py-1 rounded text-sm hover:bg-orange-700">
+                        + Add
+                    </button>
+                </h3>
+            </div>
+            <div id="truck-list" class="p-4 space-y-3">
+                <!-- Trucks will be dynamically loaded with assignment status -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Job Assignment Panel (Floating) -->
+    <div id="job-panel" class="hidden fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 w-96 z-20 border-2 border-blue-600">
+        <div class="flex justify-between items-center mb-3">
+            <h4 class="font-semibold text-lg">Create Job Route</h4>
+            <button onclick="closeJobPanel()" class="text-gray-500 hover:text-gray-700">&times;</button>
+        </div>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-sm font-medium mb-1">Job Code</label>
+                <input type="text" id="job-code-input" class="w-full border rounded px-3 py-2 text-sm" placeholder="Enter job code">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Assign Manpower</label>
+                <select id="manpower-select" multiple class="w-full border rounded px-3 py-2 text-sm" size="3">
+                    <option value="1">Helper 1</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Assign Truck</label>
+                <select id="truck-select" class="w-full border rounded px-3 py-2 text-sm">
+                    <option value="">Select truck...</option>
+                    <option value="1">Truck 001 - 3 Ton</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Route</label>
+                <div class="text-xs text-gray-600 bg-gray-50 p-2 rounded">
+                    <div id="route-info">Click warehouse and destination on map</div>
+                </div>
+            </div>
+            <button onclick="createJobRoute()" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 font-medium">
+                Create Route
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Manpower Modal -->
+<div id="manpower-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-30 flex items-center justify-center">
+    <div class="bg-white rounded-lg p-6 w-96">
+        <h3 class="text-lg font-semibold mb-4">Add/Edit Manpower</h3>
+        <input type="hidden" id="manpower-id">
+        <div class="space-y-3">
+            <div>
+                <label class="block text-sm font-medium mb-1">Name</label>
+                <input type="text" id="manpower-name" class="w-full border rounded px-3 py-2" placeholder="Enter name">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Photo</label>
+                <input type="file" id="manpower-photo" class="w-full border rounded px-3 py-2" accept="image/*">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Status</label>
+                <select id="manpower-status" class="w-full border rounded px-3 py-2">
+                    <option value="available">Available</option>
+                    <option value="assigned">Assigned</option>
+                    <option value="off-duty">Off Duty</option>
+                </select>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="saveManpower()" class="flex-1 bg-blue-600 text-white py-2 rounded hover:bg-blue-700">Save</button>
+                <button onclick="closeManpowerModal()" class="flex-1 bg-gray-300 text-gray-800 py-2 rounded hover:bg-gray-400">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Truck Modal -->
+<div id="truck-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-30 flex items-center justify-center">
+    <div class="bg-white rounded-lg p-6 w-96">
+        <h3 class="text-lg font-semibold mb-4">Add/Edit Truck</h3>
+        <input type="hidden" id="truck-id">
+        <div class="space-y-3">
+            <div>
+                <label class="block text-sm font-medium mb-1">Truck Number</label>
+                <input type="text" id="truck-number" class="w-full border rounded px-3 py-2" placeholder="e.g., Truck 001">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Type</label>
+                <select id="truck-type" class="w-full border rounded px-3 py-2">
+                    <option value="3ton">3 Ton</option>
+                    <option value="10ton">10 Ton</option>
+                    <option value="1ton">1 Ton Pickup</option>
+                    <option value="7ton">7 Ton</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Photo</label>
+                <input type="file" id="truck-photo" class="w-full border rounded px-3 py-2" accept="image/*">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Status</label>
+                <select id="truck-status" class="w-full border rounded px-3 py-2">
+                    <option value="available">Available</option>
+                    <option value="in-transit">In Transit</option>
+                    <option value="maintenance">Maintenance</option>
+                </select>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="saveTruck()" class="flex-1 bg-orange-600 text-white py-2 rounded hover:bg-orange-700">Save</button>
+                <button onclick="closeTruckModal()" class="flex-1 bg-gray-300 text-gray-800 py-2 rounded hover:bg-gray-400">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Location Modal -->
+<div id="location-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-30 flex items-center justify-center">
+    <div class="bg-white rounded-lg p-6 w-96">
+        <h3 class="text-lg font-semibold mb-4">Add/Edit Location</h3>
+        <div class="space-y-3">
+            <div>
+                <label class="block text-sm font-medium mb-1">Location Name</label>
+                <input type="text" id="location-name" class="w-full border rounded px-3 py-2" placeholder="Enter location name">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Latitude</label>
+                <input type="text" id="location-lat" class="w-full border rounded px-3 py-2" placeholder="Enter latitude">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Longitude</label>
+                <input type="text" id="location-lng" class="w-full border rounded px-3 py-2" placeholder="Enter longitude">
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="saveLocation()" class="flex-1 bg-purple-600 text-white py-2 rounded hover:bg-purple-700">Save</button>
+                <button onclick="closeLocationModal()" class="flex-1 bg-gray-300 text-gray-800 py-2 rounded hover:bg-gray-400">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- Leaflet Routing Machine CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Leaflet Routing Machine JS -->
+<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+<script>
+// Initialize map centered on UAE
+let map = L.map('uae-map').setView([24.4539, 54.3773], 12); // Abu Dhabi coordinates with closer zoom
+
+// Add Carto tiles (English version with better label control)
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: 'abcd',
+    maxZoom: 20
+}).addTo(map);
+
+// Store markers and routes
+let warehouseMarkers = [];
+let destinationMarkers = [];
+let activeRoutes = []; // Will store { routingControl, jobCode, status }
+let selectedWarehouse = null;
+let selectedDestination = null;
+
+// Warehouse markers will be added dynamically by users
+
+// Map click handler to add destinations and locations
+let addLocationMode = false;
+let customLocationMarkers = [];
+
+// --- Functions for managing map elements and interactions ---
+
+function updateRouteInfo() {
+    const routeInfo = document.getElementById('route-info');
+    if (selectedWarehouse && selectedDestination) {
+        routeInfo.innerHTML = `From: ${selectedWarehouse.name}<br>To: Destination (${selectedDestination.lat.toFixed(4)}, ${selectedDestination.lng.toFixed(4)})`;
+    } else if (selectedWarehouse) {
+        routeInfo.innerHTML = `From: ${selectedWarehouse.name}<br>Click map to set destination`;
+    }
+}
+
+function openJobPanel() {
+    document.getElementById('job-panel').classList.remove('hidden');
+}
+
+function closeJobPanel() {
+    document.getElementById('job-panel').classList.add('hidden');
+    selectedWarehouse = null;
+    selectedDestination = null;
+    // Clear destination markers
+    destinationMarkers.forEach(m => map.removeLayer(m));
+    destinationMarkers = [];
+}
+
+function createJobRoute() {
+    if (!selectedWarehouse || !selectedDestination) {
+        alert('Please select warehouse and destination');
+        return;
+    }
+
+    const jobCode = document.getElementById('job-code-input').value;
+    if (!jobCode) {
+        alert('Please enter job code');
+        return;
+    }
+
+    // Use Leaflet Routing Machine with OSRM for land-based routing
+    const routingControl = L.Routing.control({
+        waypoints: [
+            L.latLng(selectedWarehouse.lat, selectedWarehouse.lng),
+            L.latLng(selectedDestination.lat, selectedDestination.lng)
+        ],
+        router: L.Routing.osrmv1({
+            serviceUrl: 'https://router.project-osrm.org/route/v1',
+            profile: 'driving' // Use driving profile for road-based routing
+        }),
+        routeWhileDragging: false,
+        addWaypoints: false,
+        draggableWaypoints: false,
+        fitSelectedRoutes: false,
+        showAlternatives: false,
+        lineOptions: {
+            styles: [{ color: '#3b82f6', opacity: 0.8, weight: 4 }] // Default to blue for planned
+        },
+        createMarker: function() { return null; }, // Don't create default markers for waypoints
+        show: false // Hide the routing instructions
+    }).addTo(map);
+
+    // Hide the routing instructions container after a short delay
+    setTimeout(() => {
+        const containers = document.querySelectorAll('.leaflet-routing-container');
+        containers.forEach(container => {
+            container.style.display = 'none';
+        });
+    }, 100);
+
+    // Set route color when routes are found
+    routingControl.on('routesfound', function(e) {
+        // Set route color based on job status (initially planned, so blue)
+        routingControl.setLineOptions({
+            styles: [{ color: '#3b82f6', opacity: 0.9, weight: 5 }] // Blue for planned
+        });
+    });
+
+    // Store the route and its associated data
+    const newJob = {
+        routingControl,
+        jobCode,
+        status: 'Planned' // Default status for new jobs
+    };
+    activeRoutes.push(newJob);
+
+    alert(`Job route created for ${jobCode}. Status: Planned.`);
+    closeJobPanel();
+}
+
+// --- Modal functions ---
+function openAddManpowerModal() {
+    // Clear ID for new manpower
+    const idInput = document.getElementById('manpower-id');
+    if (idInput) {
+        idInput.value = '';
+    }
+    document.getElementById('manpower-modal').classList.remove('hidden');
+}
+
+function closeManpowerModal() {
+    document.getElementById('manpower-modal').classList.add('hidden');
+    const idInput = document.getElementById('manpower-id');
+    if (idInput) {
+        idInput.value = '';
+    }
+    document.getElementById('manpower-name').value = '';
+    document.getElementById('manpower-status').value = 'available'; // Reset to default
+    document.getElementById('manpower-photo').value = '';
+}
+
+function openAddTruckModal() {
+    // Clear ID for new truck
+    const idInput = document.getElementById('truck-id');
+    if (idInput) {
+        idInput.value = '';
+    }
+    document.getElementById('truck-modal').classList.remove('hidden');
+}
+
+function closeTruckModal() {
+    document.getElementById('truck-modal').classList.add('hidden');
+    const idInput = document.getElementById('truck-id');
+    if (idInput) {
+        idInput.value = '';
+    }
+    document.getElementById('truck-number').value = '';
+    document.getElementById('truck-type').value = '3ton'; // Reset to default
+    document.getElementById('truck-status').value = 'available'; // Reset to default
+    document.getElementById('truck-photo').value = '';
+}
+
+function openLocationModal(id = null) {
+    editingLocationId = id;
+    const modalTitle = document.querySelector('#location-modal h3');
+    const locationNameInput = document.getElementById('location-name');
+    const locationLatInput = document.getElementById('location-lat');
+    const locationLngInput = document.getElementById('location-lng');
+
+    if (id) {
+        modalTitle.textContent = 'Edit Location';
+        // Fetch location data from the server or use existing data if available
+        fetch(`/map/api/locations/${id}`)
+            .then(response => response.json())
+            .then(location => {
+                locationNameInput.value = location.name;
+                locationLatInput.value = location.latitude;
+                locationLngInput.value = location.longitude;
+            })
+            .catch(error => {
+                console.error('Error fetching location:', error);
+                alert('Failed to load location data.');
+            });
+    } else {
+        modalTitle.textContent = 'Add Location';
+        locationNameInput.value = '';
+        locationLatInput.value = '';
+        locationLngInput.value = '';
+    }
+    document.getElementById('location-modal').classList.remove('hidden');
+}
+
+function closeLocationModal() {
+    document.getElementById('location-modal').classList.add('hidden');
+    document.getElementById('location-name').value = '';
+    document.getElementById('location-lat').value = '';
+    document.getElementById('location-lng').value = '';
+    editingLocationId = null;
+    editingLocationMarker = null;
+    document.querySelector('#location-modal h3').textContent = 'Add Location';
+}
+
+
+function saveManpower() {
+    const manpowerIdInput = document.getElementById('manpower-id');
+    const manpowerId = manpowerIdInput ? manpowerIdInput.value.trim() : '';
+    const name = document.getElementById('manpower-name').value.trim();
+
+    console.log('saveManpower called with ID:', manpowerId);
+
+    if (!name) {
+        alert('Please enter a name');
+        return;
+    }
+
+    const formData = new FormData();
+
+    // Always append ID if it exists and is valid
+    if (manpowerId && manpowerId.length > 0) {
+        formData.append('id', manpowerId);
+        console.log('Editing manpower - Appending ID to form:', manpowerId);
+    } else {
+        console.log('Creating new manpower (no ID)');
+    }
+
+    formData.append('name', name);
+    formData.append('status', document.getElementById('manpower-status').value);
+
+    const photoInput = document.getElementById('manpower-photo');
+    if (photoInput.files.length > 0) {
+        formData.append('photo', photoInput.files[0]);
+        console.log('Photo attached:', photoInput.files[0].name);
+    }
+
+    // Save to database
+    fetch('/map/api/manpower', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(manpowerId && manpowerId.length > 0 ? 'Manpower updated successfully' : 'Manpower added successfully');
+            closeManpowerModal();
+            location.reload(); // Reload to show updated data
+        } else {
+            alert('Error saving manpower: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        console.error('Error saving manpower:', error);
+        alert('Error saving manpower');
+    });
+}
+
+function saveTruck() {
+    const truckIdInput = document.getElementById('truck-id');
+    const truckId = truckIdInput ? truckIdInput.value : '';
+    const truckNumber = document.getElementById('truck-number').value.trim();
+
+    if (!truckNumber) {
+        alert('Please enter a truck number');
+        return;
+    }
+
+    console.log('Saving truck - ID:', truckId, 'Number:', truckNumber);
+
+    const formData = new FormData();
+
+    // Always append ID if it exists and is valid
+    if (truckId && truckId.length > 0) {
+        formData.append('id', truckId);
+        console.log('Editing truck - Appending ID to form:', truckId);
+    } else {
+        console.log('Creating new truck (no ID)');
+    }
+
+    formData.append('number', truckNumber);
+    formData.append('type', document.getElementById('truck-type').value);
+    formData.append('status', document.getElementById('truck-status').value);
+
+    const photoInput = document.getElementById('truck-photo');
+    if (photoInput && photoInput.files && photoInput.files.length > 0) {
+        formData.append('photo', photoInput.files[0]);
+        console.log('Photo attached:', photoInput.files[0].name);
+    } else {
+        console.log('No photo selected');
+    }
+
+    // Save to database
+    fetch('/map/api/trucks', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(truckId && truckId.length > 0 ? 'Truck updated successfully' : 'Truck added successfully');
+            closeTruckModal();
+            location.reload(); // Reload to show updated data
+        } else {
+            alert('Error saving truck: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        console.error('Error saving truck:', error);
+        alert('Error saving truck');
+    });
+}
+
+
+function saveLocation() {
+    const name = document.getElementById('location-name').value;
+    const lat = document.getElementById('location-lat').value;
+    const lng = document.getElementById('location-lng').value;
+
+    if (!name) {
+        alert('Please enter location name');
+        return;
+    }
+
+    const data = {
+        name: name,
+        lat: parseFloat(lat) || null,
+        lng: parseFloat(lng) || null
+    };
+
+    if (editingLocationId) {
+        data.id = editingLocationId;
+    }
+
+    fetch('/map/api/locations', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            if (editingLocationId && editingLocationMarker) {
+                // Update existing marker
+                editingLocationMarker.setLatLng([parseFloat(lat), parseFloat(lng)]);
+                editingLocationMarker.setIcon(L.divIcon({
+                    className: 'custom-location-marker',
+                    html: `<div style="background: #9333ea; color: white; padding: 8px 12px; border-radius: 8px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">📌 ${name}</div>`,
+                    iconSize: [150, 40]
+                }));
+                alert('Location updated successfully');
+            } else {
+                alert('Location added successfully');
+                location.reload();
+            }
+        } else {
+            alert('Error saving location: ' + result.error);
+        }
+    })
+    .catch(error => {
+        alert('Error saving location: ' + error);
+    });
+
+    closeLocationModal();
+}
+
+function editManpower(id) {
+    // Fetch manpower details
+    fetch(`/map/api/manpower/${id}`)
+        .then(response => response.json())
+        .then(manpower => {
+            // Populate the form
+            document.getElementById('manpower-id').value = manpower.id;
+            document.getElementById('manpower-name').value = manpower.name;
+            document.getElementById('manpower-status').value = manpower.status;
+            // Open the modal
+            document.getElementById('manpower-modal').classList.remove('hidden');
+        })
+        .catch(error => {
+            alert('Error loading manpower: ' + error);
+        });
+}
+
+function deleteManpower(id) {
+    if (confirm('Are you sure you want to delete this manpower?')) {
+        fetch(`/map/api/manpower/${id}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('Manpower deleted successfully');
+                location.reload();
+            } else {
+                alert('Error deleting manpower: ' + result.error);
+            }
+        })
+        .catch(error => {
+            alert('Error deleting manpower: ' + error);
+        });
+    }
+}
+
+function editTruck(id) {
+    // Fetch truck details
+    fetch(`/map/api/trucks/${id}`)
+        .then(response => response.json())
+        .then(truck => {
+            // Populate the form
+            document.getElementById('truck-id').value = truck.id;
+            document.getElementById('truck-number').value = truck.truck_number || truck.name;
+            document.getElementById('truck-type').value = truck.truck_type || '3ton';
+            document.getElementById('truck-status').value = truck.status;
+            // Open the modal
+            document.getElementById('truck-modal').classList.remove('hidden');
+        })
+        .catch(error => {
+            alert('Error loading truck: ' + error);
+        });
+}
+
+function deleteTruck(id) {
+    if (confirm('Are you sure you want to delete this truck?')) {
+        fetch(`/map/api/trucks/${id}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('Truck deleted successfully');
+                location.reload();
+            } else {
+                alert('Error deleting truck: ' + result.error);
+            }
+        })
+        .catch(error => {
+            alert('Error deleting truck: ' + error);
+        });
+    }
+}
+
+function deleteLocation(id) {
+    if (confirm('Are you sure you want to delete this location?')) {
+        fetch(`/map/api/locations/${id}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                alert('Location deleted successfully');
+                location.reload();
+            } else {
+                alert('Error deleting location: ' + result.error);
+            }
+        })
+        .catch(error => {
+            alert('Error deleting location: ' + error);
+        });
+    }
+}
+
+
+
+
+
+let editingLocationId = null;
+let editingLocationMarker = null;
+function editLocation(id, name, lat, lng, marker) {
+    editingLocationId = id;
+    editingLocationMarker = marker;
+    document.getElementById('location-name').value = name || '';
+    document.getElementById('location-lat').value = lat || '';
+    document.getElementById('location-lng').value = lng || '';
+    document.querySelector('#location-modal h3').textContent = 'Edit Location';
+    document.getElementById('location-modal').classList.remove('hidden');
+}
+
+// Helper function to edit location from popup
+function editLocationFromPopup(id, name, lat, lng, button) {
+    // Find the marker
+    const marker = customLocationMarkers.find(m => m.locationId === id);
+    if (marker) {
+        marker.closePopup();
+        editLocation(id, name, lat, lng, marker);
+    }
+}
+
+// Helper function to delete location from popup
+function deleteLocationFromPopup(id, button) {
+    if (confirm('Are you sure you want to delete this location?')) {
+        fetch(`/map/api/locations/${id}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                // Find and remove the marker
+                const markerIndex = customLocationMarkers.findIndex(m => m.locationId === id);
+                if (markerIndex > -1) {
+                    const marker = customLocationMarkers[markerIndex];
+                    map.removeLayer(marker);
+                    customLocationMarkers.splice(markerIndex, 1);
+                }
+                alert('Location deleted successfully');
+            } else {
+                alert('Failed to delete location: ' + result.error);
+            }
+        })
+        .catch(error => {
+            alert('Error deleting location: ' + error);
+        });
+    }
+}
+
+
+// --- Map Controls and Event Handlers ---
+
+function toggleWarehouseMarkers() {
+    // This function needs to be implemented to toggle visibility of warehouse markers.
+    // Assuming warehouse markers are stored in `warehouseMarkers` array.
+    warehouseMarkers.forEach(marker => {
+        if (map.hasLayer(marker)) {
+            map.removeLayer(marker);
+        } else {
+            map.addLayer(marker);
+        }
+    });
+    console.log("Toggling warehouse markers (implementation needed)");
+}
+
+function toggleJobRoutes() {
+    activeRoutes.forEach(({routingControl}) => {
+        if (map.hasLayer(routingControl.getPlan().getWaypoints()[0].marker)) { // Check if waypoints are visible
+            map.removeLayer(routingControl);
+        } else {
+            map.addLayer(routingControl);
+        }
+    });
+    console.log("Toggling job routes");
+}
+
+function clearMap() {
+    // Clear all active routes
+    activeRoutes.forEach(({routingControl}) => {
+        map.removeLayer(routingControl);
+    });
+    activeRoutes = [];
+
+    // Clear destination markers
+    destinationMarkers.forEach(m => map.removeLayer(m));
+    destinationMarkers = [];
+
+    // Clear custom location markers
+    customLocationMarkers.forEach(m => map.removeLayer(m));
+    customLocationMarkers = [];
+
+    // Clear warehouse markers (if they exist)
+    warehouseMarkers.forEach(m => map.removeLayer(m));
+    warehouseMarkers = [];
+
+    console.log("Map cleared");
+}
+
+function enableAddLocation() {
+    addLocationMode = true;
+    const btn = document.getElementById('add-location-btn');
+    btn.classList.add('ring-2', 'ring-purple-400');
+    btn.innerHTML = '<span>📌</span> Click Map to Add Location';
+
+    // Show temporary notification
+    const notification = document.createElement('div');
+    notification.className = 'fixed top-32 right-4 bg-purple-600 text-white px-4 py-2 rounded-lg shadow-lg z-30';
+    notification.textContent = 'Click on the map to add a location. Right-click marker to delete.';
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+        notification.remove();
+        btn.classList.remove('ring-2', 'ring-purple-400');
+        btn.innerHTML = '<span>📌</span> Add Location';
+    }, 3000);
+}
+
+// Map click handler for adding locations or destinations
+map.on('click', function(e) {
+    if (addLocationMode) {
+        // Add custom location marker
+        const locationName = prompt('Enter location name:');
+        if (locationName) {
+            const lat = e.latlng.lat;
+            const lng = e.latlng.lng;
+
+            // Save to database first
+            fetch('/map/api/locations', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    name: locationName,
+                    lat: lat,
+                    lng: lng
+                })
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    // Determine icon based on location name
+                    const isDSV = locationName.toUpperCase().includes('DSV');
+                    const locationIcon = isDSV ? '🏭' : '📍';
+
+                    const marker = L.marker([lat, lng], {
+                        icon: L.divIcon({
+                            className: 'custom-location-marker',
+                            html: `<div style="display: flex; flex-direction: column; align-items: center;">
+                                    <div style="font-size: 24px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">${locationIcon}</div>
+                                    <div style="background: rgba(0,0,0,0.7); color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; white-space: nowrap; margin-top: 2px;">${locationName}</div>
+                                   </div>`,
+                            iconSize: [80, 50],
+                            iconAnchor: [40, 50]
+                        }),
+                        draggable: true
+                    }).addTo(map);
+
+                    // Store marker with its database ID
+                    marker.locationId = result.id;
+                    marker.locationName = locationName;
+                    customLocationMarkers.push(marker);
+
+                    // Add popup with edit and delete buttons
+                    const popupContent = `
+                        <div style="text-align: center;">
+                            <strong>${locationName}</strong><br>
+                            <button onclick="editLocationFromPopup(${result.id}, '${locationName}', ${lat}, ${lng}, this)"
+                                    style="background: #3b82f6; color: white; border: none; padding: 5px 10px; margin: 5px 2px; border-radius: 4px; cursor: pointer;">
+                                ✏️ Edit
+                            </button>
+                            <button onclick="deleteLocationFromPopup(${result.id}, this)"
+                                    style="background: #ef4444; color: white; border: none; padding: 5px 10px; margin: 5px 2px; border-radius: 4px; cursor: pointer;">
+                                🗑️ Delete
+                            </button>
+                        </div>
+                    `;
+                    marker.bindPopup(popupContent);
+
+                    // Open popup on click
+                    marker.on('click', function(clickEvent) {
+                        clickEvent.originalEvent.stopPropagation();
+                        marker.openPopup();
+                    });
+                } else {
+                    alert('Failed to save location: ' + result.error);
+                }
+            })
+            .catch(error => {
+                alert('Error saving location: ' + error);
+            });
+        }
+        addLocationMode = false; // Exit add location mode
+    } else if (selectedWarehouse && !selectedDestination) {
+        // If a warehouse is selected and we're waiting for a destination
+        selectedDestination = { lat: e.latlng.lat, lng: e.latlng.lng };
+
+        // Add a temporary destination marker
+        const destMarker = L.marker([e.latlng.lat, e.latlng.lng], {
+            icon: L.divIcon({
+                className: 'custom-destination-marker',
+                html: '<div style="background: #16a34a; color: white; padding: 8px 12px; border-radius: 8px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">📍 Destination</div>',
+                iconSize: [120, 40]
+            })
+        }).addTo(map);
+        destinationMarkers.push(destMarker);
+        updateRouteInfo();
+        openJobPanel(); // Open the job creation panel
+    } else if (!selectedWarehouse) {
+        // If no warehouse is selected, treat the click as selecting a warehouse
+        // This logic assumes warehouses are also custom markers or have specific identifiers
+        // For now, let's assume any clicked marker can be a warehouse if no warehouse is selected.
+        // A better approach would be to have dedicated "warehouse" markers.
+
+        // Check if the click was on an existing custom location marker
+        let clickedLocation = null;
+        const clickThreshold = 0.001; // Approximately 100 meters at equator
+        customLocationMarkers.forEach(marker => {
+            const markerLatLng = marker.getLatLng();
+            const distance = Math.sqrt(
+                Math.pow(markerLatLng.lat - e.latlng.lat, 2) +
+                Math.pow(markerLatLng.lng - e.latlng.lng, 2)
+            );
+            if (distance < clickThreshold) {
+                const popupContent = marker.getPopup().getContent();
+                const nameMatch = popupContent.match(/<strong>(.*?)<\/strong>/);
+                clickedLocation = {
+                    id: marker.locationId,
+                    name: nameMatch ? nameMatch[1] : marker.locationName,
+                    lat: markerLatLng.lat,
+                    lng: markerLatLng.lng
+                };
+            }
+        });
+
+        if (clickedLocation) {
+            selectedWarehouse = clickedLocation;
+            // Visually indicate the selected warehouse (e.g., change its icon or add a border)
+            const warehouseMarker = customLocationMarkers.find(m => m.locationId === selectedWarehouse.id);
+            if (warehouseMarker) {
+                // Example: Add a temporary visual cue
+                warehouseMarker.setIcon(L.divIcon({
+                    className: 'custom-warehouse-marker-selected',
+                    html: `<div style="background: #3b82f6; color: white; padding: 8px 12px; border-radius: 8px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">🏭 ${selectedWarehouse.name}</div>`,
+                    iconSize: [150, 40]
+                }));
+                // Reset previously selected warehouse icon if any
+                if (document.querySelector('.custom-warehouse-marker-selected')) {
+                    const prevSelectedMarker = customLocationMarkers.find(m => m.getElement().querySelector('.custom-warehouse-marker-selected'));
+                    if (prevSelectedMarker) {
+                        prevSelectedMarker.setIcon(L.divIcon({
+                            className: 'custom-location-marker',
+                            html: `<div style="background: #9333ea; color: white; padding: 8px 12px; border-radius: 8px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">📌 ${prevSelectedMarker.locationId ? customLocationMarkers.find(loc => loc.locationId === prevSelectedMarker.locationId)?.getPopup().getContent().match(/<strong>(.*?)<\/strong>/)[1] || 'Location' : 'Location'}</div>`,
+                            iconSize: [150, 40]
+                        }));
+                    }
+                }
+            }
+            updateRouteInfo();
+        }
+    }
+});
+
+
+// Fullscreen functionality
+let isFullscreen = false;
+
+function toggleFullscreen() {
+    const mainContent = document.getElementById('main-content');
+    const leftPanel = document.getElementById('left-panel');
+    const rightPanel = document.getElementById('right-panel');
+    const mapPanel = document.getElementById('map-panel');
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const fullscreenIcon = document.getElementById('fullscreen-icon');
+    const fullscreenText = document.getElementById('fullscreen-text');
+
+    if (!isFullscreen) {
+        // Enter fullscreen mode
+        if (mainContent.requestFullscreen) {
+            mainContent.requestFullscreen();
+        } else if (mainContent.webkitRequestFullscreen) {
+            mainContent.webkitRequestFullscreen();
+        } else if (mainContent.msRequestFullscreen) {
+            mainContent.msRequestFullscreen();
+        }
+
+        // Adjust panel widths to be less intrusive in fullscreen
+        leftPanel.style.width = '18rem'; // Slightly narrower
+        rightPanel.style.width = '18rem'; // Slightly narrower
+        // The text and icon are now static, so no changes here.
+        // fullscreenIcon.textContent = '🗙'; // Change icon to exit fullscreen
+        // fullscreenText.textContent = 'Exit Fullscreen';
+
+        isFullscreen = true;
+    } else {
+        // Exit fullscreen mode
+        if (document.exitFullscreen) {
+            document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+        } else if (document.msExitFullscreen) {
+            document.msExitFullscreen();
+        }
+
+        // Reset panel sizes to default
+        leftPanel.style.width = '';
+        rightPanel.style.width = '';
+        // The text and icon are now static, so no changes here.
+        // fullscreenIcon.textContent = '⛶';
+        // fullscreenText.textContent = 'Fullscreen';
+
+        isFullscreen = false;
+    }
+
+    // Force map to resize after a short delay to ensure it adjusts correctly
+    setTimeout(() => {
+        map.invalidateSize();
+    }, 300);
+}
+
+// Auto-refresh state
+let autoRefreshInterval = null;
+let routeCleanupInterval = null;
+let autoRefreshEnabled = false;
+
+// Auto-refresh toggle button (only for authorized user)
+const autoRefreshToggleBtn = document.getElementById('auto-refresh-toggle');
+if (autoRefreshToggleBtn) {
+    autoRefreshToggleBtn.addEventListener('click', function() {
+        autoRefreshEnabled = !autoRefreshEnabled;
+        const toggleText = document.getElementById('auto-refresh-text');
+        
+        if (autoRefreshEnabled) {
+            toggleText.textContent = 'Auto-Refresh: ON';
+            autoRefreshToggleBtn.classList.remove('bg-purple-600', 'hover:bg-purple-700');
+            autoRefreshToggleBtn.classList.add('bg-green-600', 'hover:bg-green-700');
+            startAutoRefresh();
+        } else {
+            toggleText.textContent = 'Auto-Refresh: OFF';
+            autoRefreshToggleBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
+            autoRefreshToggleBtn.classList.add('bg-purple-600', 'hover:bg-purple-700');
+            stopAutoRefresh();
+        }
+    });
+}
+
+function startAutoRefresh() {
+    if (autoRefreshInterval) {
+        console.log('Auto-refresh already running');
+        return; // Already running
+    }
+    
+    console.log('Starting auto-refresh - will refresh every 30 seconds');
+    
+    // Main refresh every 30 seconds (increased from 10)
+    autoRefreshInterval = setInterval(function() {
+        console.log('Auto-refresh: reloading resources and routes');
+        loadAvailableManpower();
+        loadAvailableTrucks();
+        loadSavedLocations();
+        loadExistingJobRoutes();
+    }, 30000);
+}
+
+function stopAutoRefresh() {
+    console.log('Stopping auto-refresh');
+    if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+        autoRefreshInterval = null;
+    }
+}
+
+// Listen for fullscreen changes
+document.addEventListener('fullscreenchange', handleFullscreenChange);
+document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+document.addEventListener('msfullscreenchange', handleFullscreenChange);
+
+function handleFullscreenChange() {
+    const isCurrentlyFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+
+    if (isCurrentlyFullscreen) {
+        // Hide fullscreen button when in fullscreen
+        fullscreenBtn.style.display = 'none';
+        isFullscreen = true;
+    } else {
+        // Show fullscreen button when not in fullscreen
+        fullscreenBtn.style.display = 'flex';
+        isFullscreen = false;
+    }
+}
+
+// --- Initialization and Event Listeners ---
+
+// Load available resources and existing jobs on page load (one-time only)
+loadAvailableManpower();
+loadAvailableTrucks();
+loadSavedLocations();
+loadExistingJobRoutes();
+
+console.log('Live map initialized - auto-refresh is controlled by toggle button only');
+
+// Function to load and display existing job routes
+function loadExistingJobRoutes() {
+    console.log('Loading existing job routes...');
+    fetch('/map/api/active-jobs')
+        .then(response => response.json())
+        .then(jobs => {
+            console.log(`Loaded ${jobs.length} total jobs from API`);
+            console.log('Job details:', jobs.map(j => ({
+                code: j.job_code,
+                status: j.job_status,
+                from: j.route_from,
+                to: j.route_to,
+                hasCoords: !!(j.route_from_lat && j.route_to_lat)
+            })));
+
+            // Get list of job codes from API
+            const currentJobCodes = jobs.map(j => j.job_code);
+
+            // Remove routes that no longer exist in the database
+            const routesToRemove = [];
+            activeRoutes.forEach((route, index) => {
+                if (!currentJobCodes.includes(route.jobCode)) {
+                    console.log(`Removing deleted job ${route.jobCode} from map`);
+                    // Clean up route completely
+                    if (route.routingControl) {
+                        try {
+                            // Remove the routing control and all its layers
+                            map.removeControl(route.routingControl);
+                            route.routingControl.remove();
+                        } catch (e) {
+                            console.warn(`Error removing routing control for ${route.jobCode}:`, e);
+                        }
+                    }
+                    if (route.marker) {
+                        try {
+                            route.marker.remove();
+                        } catch (e) {
+                            console.warn(`Error removing marker for ${route.jobCode}:`, e);
+                        }
+                    }
+                    routesToRemove.push(index);
+                }
+            });
+
+            // Remove deleted routes from activeRoutes array (in reverse order to avoid index issues)
+            routesToRemove.reverse().forEach(index => {
+                activeRoutes.splice(index, 1);
+            });
+
+            if (routesToRemove.length > 0) {
+                console.log(`Successfully removed ${routesToRemove.length} deleted route(s) from map`);
+            }
+
+            if (jobs.length === 0) {
+                console.warn('No jobs with valid routes found. Check that:');
+                console.warn('1. Jobs have route_from and route_to set');
+                console.warn('2. Locations exist in the database with matching names');
+                console.warn('3. Locations have latitude and longitude coordinates');
+            }
+
+            jobs.forEach(job => {
+                // Check if route already exists
+                const existingRoute = activeRoutes.find(r => r.jobCode === job.job_code);
+                if (existingRoute) {
+                    console.log(`Job ${job.job_code} route already exists, skipping`);
+                    return; // Skip if already loaded
+                }
+
+                if (job.route_from_lat && job.route_from_lng && job.route_to_lat && job.route_to_lng) {
+                    // Determine route color based on job status
+                    let routeColor;
+                    const status = job.job_status.toLowerCase().trim();
+
+                    console.log(`Job ${job.job_code}: status='${job.job_status}' (trimmed/lower='${status}') - Will animate: ${status === 'in progress' || status === 'ongoing' || status === 'inprogress'}`);
+
+                    if (status === 'planned') {
+                        routeColor = '#3b82f6'; // Blue for planned
+                    } else if (status === 'in progress' || status === 'ongoing' || status === 'inprogress') {
+                        routeColor = '#10b981'; // Green for in progress/ongoing
+                    } else if (status === 'completed' || status === 'complete' || status === 'done') {
+                        routeColor = '#9333ea'; // Purple for completed
+                    } else {
+                        routeColor = '#f59e0b'; // Orange for other statuses
+                        console.warn(`Unknown status '${status}' for job ${job.job_code}, using orange`);
+                    }
+
+                    console.log(`Job ${job.job_code}: using color ${routeColor}`);
+
+                    const jobData = {
+                        routingControl: null,
+                        jobCode: job.job_code,
+                        status: job.job_status
+                    };
+
+                    // Create route with waypoints in FROM → TO order using OSRM for road-based routing
+                    const routingControl = L.Routing.control({
+                        waypoints: [
+                            L.latLng(job.route_from_lat, job.route_from_lng), // FROM (start)
+                            L.latLng(job.route_to_lat, job.route_to_lng)      // TO (destination)
+                        ],
+                        router: L.Routing.osrmv1({
+                            serviceUrl: 'https://router.project-osrm.org/route/v1',
+                            profile: 'driving' // Use driving profile for road-based routing
+                        }),
+                        routeWhileDragging: false,
+                        addWaypoints: false,
+                        draggableWaypoints: false,
+                        fitSelectedRoutes: false,
+                        showAlternatives: false,
+                        lineOptions: {
+                            styles: [{ color: routeColor, opacity: 0.9, weight: 7 }]
+                        },
+                        createMarker: function() { return null; }, // Prevent default markers
+                        show: false // Hide instructions
+                    }).addTo(map);
+
+                    console.log(`✅ Job ${job.job_code} route created:`, {
+                        status: job.job_status,
+                        color: routeColor,
+                        from: [job.route_from_lat, job.route_from_lng],
+                        to: [job.route_to_lat, job.route_to_lng],
+                        fromName: job.route_from,
+                        toName: job.route_to
+                    });
+
+                    jobData.routingControl = routingControl;
+
+                    // Hide the routing instructions container
+                    setTimeout(() => {
+                        const containers = document.querySelectorAll('.leaflet-routing-container');
+                        containers.forEach(container => {
+                            container.style.display = 'none';
+                        });
+                    }, 100);
+
+
+
+                    activeRoutes.push(jobData);
+                }
+            });
+        })
+        .catch(error => console.error('Error loading job routes:', error));
+}
+
+// Load saved locations from database
+function loadSavedLocations() {
+    fetch('/map/api/locations')
+        .then(response => response.json())
+        .then(locations => {
+            locations.forEach(location => {
+                if (location.latitude && location.longitude) {
+                    // Determine icon based on location name
+                    const isDSV = location.name.toUpperCase().includes('DSV');
+                    const locationIcon = isDSV ? '🏭' : '📍';
+
+                    const marker = L.marker([location.latitude, location.longitude], {
+                        icon: L.divIcon({
+                            className: 'custom-location-marker',
+                            html: `<div style="display: flex; flex-direction: column; align-items: center;">
+                                    <div style="font-size: 24px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));">${locationIcon}</div>
+                                    <div style="background: rgba(0,0,0,0.7); color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; white-space: nowrap; margin-top: 2px;">${location.name}</div>
+                                   </div>`,
+                            iconSize: [80, 50],
+                            iconAnchor: [40, 50]
+                        }),
+                        draggable: true
+                    }).addTo(map);
+
+                    marker.locationId = location.id;
+                    marker.locationName = location.name;
+                    customLocationMarkers.push(marker);
+
+                    const popupContent = `
+                        <div style="text-align: center;">
+                            <strong>${location.name}</strong><br>
+                            <button onclick="editLocationFromPopup(${location.id}, '${location.name}', ${location.latitude}, ${location.longitude}, this)"
+                                    style="background: #3b82f6; color: white; border: none; padding: 5px 10px; margin: 5px 2px; border-radius: 4px; cursor: pointer;">
+                                ✏️ Edit
+                            </button>
+                            <button onclick="deleteLocationFromPopup(${location.id}, this)"
+                                    style="background: #ef4444; color: white; border: none; padding: 5px 10px; margin: 5px 2px; border-radius: 4px; cursor: pointer;">
+                                🗑️ Delete
+                            </button>
+                        </div>
+                    `;
+                    marker.bindPopup(popupContent);
+
+                    marker.on('click', function(clickEvent) {
+                        clickEvent.originalEvent.stopPropagation();
+                        marker.openPopup();
+                    });
+                }
+            });
+        })
+        .catch(error => console.error('Error loading locations:', error));
+}
+
+function loadAvailableManpower() {
+    fetch('/live/api/available-manpower')
+        .then(response => response.json())
+        .then(manpower => {
+            const manpowerList = document.getElementById('manpower-list');
+            manpowerList.innerHTML = manpower.map(m => `
+                <div class="manpower-card bg-gray-50 rounded-lg p-3 border hover:shadow-md cursor-pointer transition ${m.is_assigned ? 'opacity-40' : ''}" data-manpower-id="${m.id}">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold">
+                            <span>👤</span>
+                        </div>
+                        <div class="flex-1">
+                            <div class="font-semibold text-gray-800">${m.name}</div>
+                            <div class="text-xs text-gray-600">${m.status}</div>
+                            ${m.is_assigned && m.assigned_to_jobs ? `<div class="text-xs text-orange-600 font-medium mt-1">📍 ${m.assigned_to_jobs}</div>` : ''}
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <button class="text-xs text-blue-600 hover:underline" onclick="event.stopPropagation(); editManpower(${m.id})">Edit</button>
+                            <button class="text-xs text-red-600 hover:underline" onclick="event.stopPropagation(); deleteManpower(${m.id})">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        })
+        .catch(error => console.error('Error loading manpower:', error));
+}
+
+function loadAvailableTrucks() {
+    fetch('/live/api/available-trucks')
+        .then(response => response.json())
+        .then(trucks => {
+            // Sort trucks by numeric value in code (e.g., DSV 1, DSV 2, DSV 3, etc.)
+            trucks.sort((a, b) => {
+                const aCode = a.code || '';
+                const bCode = b.code || '';
+
+                // Extract numeric portion from code (e.g., "DSV 5" -> 5)
+                const aMatch = aCode.match(/\d+/);
+                const bMatch = bCode.match(/\d+/);
+
+                const aNum = aMatch ? parseInt(aMatch[0]) : 0;
+                const bNum = bMatch ? parseInt(bMatch[0]) : 0;
+
+                // If both have numbers, sort by number
+                if (aNum && bNum) {
+                    return aNum - bNum;
+                }
+
+                // Otherwise, fallback to string comparison
+                return aCode.localeCompare(bCode);
+            });
+
+            const truckList = document.getElementById('truck-list');
+            truckList.innerHTML = trucks.map(t => {
+                // Determine if truck has a photo
+                const hasPhoto = t.photo_path && t.photo_path.trim() !== '';
+                const photoHtml = hasPhoto
+                    ? `<img src="${t.photo_path}" alt="${t.code}" class="w-12 h-12 rounded-lg object-contain bg-white">`
+                    : `<div class="w-12 h-12 bg-orange-600 rounded-lg flex items-center justify-center text-white text-xl">🚛</div>`;
+
+                return `
+                <div class="truck-card bg-gray-50 rounded-lg p-3 border hover:shadow-md cursor-pointer transition ${t.is_assigned ? 'opacity-40' : ''}" data-truck-id="${t.id}">
+                    <div class="flex items-center gap-3">
+                        ${photoHtml}
+                        <div class="flex-1">
+                            <div class="font-semibold text-gray-800">${t.code || 'Unknown'}</div>
+                            <div class="text-xs text-gray-600">${t.type || 'N/A'} - ${t.status}</div>
+                            ${t.is_assigned && t.assigned_to_jobs ? `<div class="text-xs text-orange-600 font-medium mt-1">📍 ${t.assigned_to_jobs}</div>` : ''}
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <button class="text-xs text-orange-600 hover:underline" onclick="event.stopPropagation(); editTruck(${t.id})">Edit</button>
+                            <button class="text-xs text-red-600 hover:underline" onclick="event.stopPropagation(); deleteTruck(${t.id})">Remove</button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        })
+        .catch(error => console.error('Error loading trucks:', error));
+}
+
+
+// Add event listeners for map control buttons
+document.getElementById('fullscreen-btn').addEventListener('click', toggleFullscreen);
+document.getElementById('add-location-btn').addEventListener('click', enableAddLocation);
+
+// Initial setup for map controls visibility (e.g., if there are no initial routes, route toggle might be disabled)
+// This can be refined based on actual data availability.
+
+// Optimize for large monitors (e.g., 55" 4K) - adjustments made in CSS media queries and JS for font sizes
+// The logic below is a fallback or additional adjustment.
+if (window.screen.width >= 3840 || window.screen.height >= 2160) {
+    console.log("Detected large screen, applying optimizations.");
+    // Further adjustments can be made here if needed, but CSS handles most.
+}
+</script>
+
+<style>
+/* Fullscreen mode styles */
+#main-content:fullscreen {
+    background: white;
+}
+
+#main-content:-webkit-full-screen {
+    background: white;
+}
+
+#main-content:-moz-full-screen {
+    background: white;
+}
+
+#main-content:-ms-fullscreen {
+    background: white;
+}
+
+/* Fullscreen panel adjustments - make panels narrower */
+#main-content:fullscreen #left-panel,
+#main-content:-webkit-full-screen #left-panel {
+    width: 12rem !important; /* Reduced from 16rem */
+}
+
+#main-content:fullscreen #right-panel,
+#main-content:-webkit-full-screen #right-panel {
+    width: 12rem !important; /* Reduced from 16rem */
+}
+
+/* Fullscreen font size reductions */
+#main-content:fullscreen .text-lg,
+#main-content:-webkit-full-screen .text-lg {
+    font-size: 0.95rem !important;
+}
+
+#main-content:fullscreen .text-sm,
+#main-content:-webkit-full-screen .text-sm {
+    font-size: 0.75rem !important;
+}
+
+#main-content:fullscreen .text-xs,
+#main-content:-webkit-full-screen .text-xs {
+    font-size: 0.65rem !important;
+}
+
+#main-content:fullscreen .font-semibold,
+#main-content:-webkit-full-screen .font-semibold {
+    font-size: 0.85rem !important;
+}
+
+/* Reduce padding in fullscreen */
+#main-content:fullscreen .p-4,
+#main-content:-webkit-full-screen .p-4 {
+    padding: 0.75rem !important;
+}
+
+#main-content:fullscreen .p-3,
+#main-content:-webkit-full-screen .p-3 {
+    padding: 0.5rem !important;
+}
+
+#main-content:fullscreen .px-3,
+#main-content:-webkit-full-screen .px-3 {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+}
+
+#main-content:fullscreen .py-1,
+#main-content:-webkit-full-screen .py-1 {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+}
+
+#main-content:fullscreen .space-y-3 > *,
+#main-content:-webkit-full-screen .space-y-3 > * {
+    margin-top: 0.5rem !important;
+}
+
+/* Reduce button sizes in fullscreen */
+#main-content:fullscreen button,
+#main-content:-webkit-full-screen button {
+    font-size: 0.7rem !important;
+    padding: 0.35rem 0.6rem !important;
+}
+
+/* Reduce icon sizes */
+#main-content:fullscreen .w-12,
+#main-content:-webkit-full-screen .w-12 {
+    width: 2rem !important;
+    height: 2rem !important;
+}
+
+#main-content:fullscreen .text-xl,
+#main-content:-webkit-full-screen .text-xl {
+    font-size: 1.25rem !important;
+}
+
+/* Adjust card sizing */
+#main-content:fullscreen .manpower-card,
+#main-content:fullscreen .truck-card,
+#main-content:-webkit-full-screen .manpower-card,
+#main-content:-webkit-full-screen .truck-card {
+    padding: 0.5rem !important;
+}
+
+#main-content:fullscreen .gap-3,
+#main-content:-webkit-full-screen .gap-3 {
+    gap: 0.5rem !important;
+}
+
+/* Custom styling for faded elements */
+.faded-element {
+    opacity: 0.6;
+    transition: opacity 0.3s ease-in-out;
+}
+.faded-element:hover {
+    opacity: 1;
+}
+
+/* Large monitor optimizations (55" 4K) - applied via CSS */
+@media screen and (min-width: 3840px) {
+    .w-80 { width: 28rem; }
+    .text-sm { font-size: 1rem; }
+    .text-base { font-size: 1.25rem; }
+    .text-lg { font-size: 1.5rem; }
+    .text-xl { font-size: 1.75rem; }
+    .text-2xl { font-size: 2rem; }
+    .p-4 { padding: 1.5rem; }
+    .px-3 { padding-left: 1rem; padding-right: 1rem; }
+    .py-2 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+
+    /* Increase map marker sizes for large screens */
+    .custom-location-marker div,
+    .custom-destination-marker div,
+    .custom-warehouse-marker div {
+        font-size: 1.25rem !important;
+        padding: 12px 16px !important;
+    }
+    .truck-marker div {
+        font-size: 48px !important;
+    }
+    .custom-warehouse-marker-selected div {
+        font-size: 1.25rem !important;
+        padding: 12px 16px !important;
+    }
+}
+
+/* Transition animations */
+#left-panel, #right-panel {
+    transition: all 0.3s ease-in-out;
+}
+
+/* Hide Edit and Remove buttons in fullscreen mode */
+#main-content:fullscreen .manpower-card button,
+#main-content:fullscreen .truck-card button,
+#main-content:-webkit-full-screen .manpower-card button,
+#main-content:-webkit-full-screen .truck-card button {
+    display: none !important;
+}
+
+/* Hide the + Add buttons in fullscreen mode */
+#main-content:fullscreen .bg-blue-600.text-white.px-3.py-1,
+#main-content:fullscreen .bg-orange-600.text-white.px-3.py-1,
+#main-content:-webkit-full-screen .bg-blue-600.text-white.px-3.py-1,
+#main-content:-webkit-full-screen .bg-orange-600.text-white.px-3.py-1 {
+    display: none !important;
+}
+
+/* Leaflet Routing Machine adjustments */
+/* Hide default routing instructions */
+.leaflet-routing-container {
+    display: none !important;
+}
+/* Ensure route lines are visible */
+.leaflet-overlay-pane svg {
+    z-index: 3; /* Place routes above tiles */
+}
+</style>
+{% endblock %}

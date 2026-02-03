@@ -1,0 +1,792 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSV STOCK COUNT - Insights Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <script>
+        // Check Manager authentication
+        function checkManagerAuth() {
+            const userData = localStorage.getItem('dsv_user');
+            if (!userData) {
+                window.location.href = '/signin';
+                return false;
+            }
+
+            try {
+                const user = JSON.parse(userData);
+                const signedInTime = new Date(user.signedInAt);
+                const now = new Date();
+                const hoursDiff = (now - signedInTime) / (1000 * 60 * 60);
+
+                if (hoursDiff >= 8) {
+                    localStorage.removeItem('dsv_user');
+                    window.location.href = '/signin';
+                    return false;
+                }
+
+                // Only Managers should access insights page
+                if (user.role !== 'manager') {
+                    window.location.href = '/';
+                    return false;
+                }
+
+                return true;
+            } catch (e) {
+                localStorage.removeItem('dsv_user');
+                window.location.href = '/signin';
+                return false;
+            }
+        }
+
+        if (!checkManagerAuth()) {
+            document.body.innerHTML = '<div class="text-center p-8">Redirecting to sign in...</div>';
+        }
+    </script>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold mb-2" style="color: #002664;">DSV STOCK COUNT - Insights Dashboard</h1>
+                <p class="text-gray-600">Manager-only analytics and progress monitoring</p>
+                
+                <!-- User Info -->
+                <div id="userInfo" class="mt-4 p-3 rounded-lg inline-block" style="background-color: #f0f4ff;">
+                    <span id="userDisplay" class="font-medium" style="color: #002664;"></span>
+                    <button id="signOutBtn" class="ml-3 text-sm underline" style="color: #002664;" onmouseover="this.style.color='#e30613'" onmouseout="this.style.color='#002664'">Sign Out</button>
+                </div>
+            </div>
+            <div class="text-right">
+                <a href="/" class="text-white py-2 px-4 rounded-lg transition duration-200" style="background-color: #002664;" onmouseover="this.style.backgroundColor='#003d99'" onmouseout="this.style.backgroundColor='#002664'">
+                    ← Back to Home
+                </a>
+                <button id="refreshData" class="ml-2 text-white py-2 px-4 rounded-lg transition duration-200" style="background-color: #002664;" onmouseover="this.style.backgroundColor='#003d99'" onmouseout="this.style.backgroundColor='#002664'">
+                    🔄 Refresh Data
+                </button>
+            </div>
+        </div>
+
+        <!-- Interactive Filters -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8" style="border-top: 4px solid #002664;">
+            <h3 class="text-lg font-semibold mb-4" style="color: #002664;">Filter Insights</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2" style="color: #002664;">Location</label>
+                    <select id="filterLocation" class="w-full p-2 rounded-lg" style="border: 2px solid #002664; color: #002664;">
+                        <option value="">All Locations</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2" style="color: #002664;">Warehouse</label>
+                    <select id="filterWarehouse" class="w-full p-2 rounded-lg" style="border: 2px solid #002664; color: #002664;">
+                        <option value="">All Warehouses</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2" style="color: #002664;">Counter</label>
+                    <select id="filterCounter" class="w-full p-2 rounded-lg" style="border: 2px solid #002664; color: #002664;">
+                        <option value="">All Counters</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2" style="color: #002664;">Team Leader</label>
+                    <select id="filterTL" class="w-full p-2 rounded-lg" style="border: 2px solid #002664; color: #002664;">
+                        <option value="">All TLs</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mt-4 flex gap-3">
+                <button id="clearFilters" class="py-2 px-6 rounded-lg transition duration-200 font-medium" style="background-color: #ffffff; border: 2px solid #002664; color: #002664;" onmouseover="this.style.backgroundColor='#f0f4ff'" onmouseout="this.style.backgroundColor='#ffffff'">
+                    Clear Filters
+                </button>
+            </div>
+        </div>
+
+        <!-- Key Metrics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500">Total Lines</h3>
+                        <p id="totalLines" class="text-3xl font-bold" style="color: #002664;">-</p>
+                    </div>
+                    <div style="color: #002664;">
+                        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500">Active Jobs</h3>
+                        <p id="activeJobs" class="text-3xl font-bold" style="color: #4B87E0;">-</p>
+                    </div>
+                    <div style="color: #4B87E0;">
+                        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500">Completed Jobs</h3>
+                        <p id="completedJobs" class="text-3xl font-bold" style="color: #002664;">-</p>
+                    </div>
+                    <div style="color: #002664;">
+                        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500">Total Scans</h3>
+                        <p id="totalScans" class="text-3xl font-bold" style="color: #4B87E0;">-</p>
+                    </div>
+                    <div style="color: #4B87E0;">
+                        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overall Project Progress -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8" style="border-top: 4px solid #002664;">
+            <h3 class="text-lg font-semibold mb-6" style="color: #002664;">Overall Project Progress</h3>
+            
+            <!-- Overall Project Progress Bar -->
+            <div class="mb-8">
+                <div class="flex justify-between items-center mb-2">
+                    <h4 class="text-md font-semibold" style="color: #002664;">Overall Project</h4>
+                    <span id="overallProgressText" class="text-sm font-medium" style="color: #002664;">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-8">
+                    <div id="overallProgressBar" class="h-8 rounded-full flex items-center justify-end pr-3 transition-all duration-500" style="width: 0%; background-color: #002664;">
+                        <span id="overallProgressScans" class="text-white text-sm font-bold"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Location Progress -->
+            <div class="mb-6">
+                <h4 class="text-md font-semibold mb-4" style="color: #002664;">By Location</h4>
+                <div id="locationProgressContainer" class="space-y-4">
+                    <!-- Location progress items will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Warehouse Progress -->
+            <div>
+                <h4 class="text-md font-semibold mb-4" style="color: #002664;">By Warehouse</h4>
+                <div id="warehouseProgressContainer" class="space-y-4">
+                    <!-- Warehouse progress items will be inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Progress by Location Chart -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold mb-4">Progress by Location</h3>
+                <canvas id="locationChart" width="400" height="200"></canvas>
+            </div>
+
+            <!-- Progress by Warehouse Chart -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold mb-4">Progress by Warehouse</h3>
+                <canvas id="warehouseChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- Second Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Job Status Distribution -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold mb-4">Job Status Distribution</h3>
+                <canvas id="statusChart" width="400" height="200"></canvas>
+            </div>
+
+            <!-- Counter Performance Chart -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold mb-4">Top Counters by Scans</h3>
+                <canvas id="counterChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+
+        
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg hidden z-50">
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        let locationChart, warehouseChart, statusChart, counterChart;
+        let currentFilters = {
+            location: '',
+            warehouse: '',
+            counter: '',
+            tl: ''
+        };
+
+        // Initialize user display
+        const userData = JSON.parse(localStorage.getItem('dsv_user'));
+        document.getElementById('userDisplay').textContent = `MANAGER: ${userData.name}`;
+
+        // Sign out functionality
+        document.getElementById('signOutBtn').addEventListener('click', function() {
+            localStorage.removeItem('dsv_user');
+            window.location.href = '/signin';
+        });
+
+        // Refresh data button
+        document.getElementById('refreshData').addEventListener('click', function() {
+            loadInsightsData();
+        });
+
+        // Auto-apply filters on change
+        document.getElementById('filterLocation').addEventListener('change', function() {
+            currentFilters.location = this.value;
+            loadInsightsData();
+        });
+
+        document.getElementById('filterWarehouse').addEventListener('change', function() {
+            currentFilters.warehouse = this.value;
+            loadInsightsData();
+        });
+
+        document.getElementById('filterCounter').addEventListener('change', function() {
+            currentFilters.counter = this.value;
+            loadInsightsData();
+        });
+
+        document.getElementById('filterTL').addEventListener('change', function() {
+            currentFilters.tl = this.value;
+            loadInsightsData();
+        });
+
+        // Clear filters button
+        document.getElementById('clearFilters').addEventListener('click', function() {
+            document.getElementById('filterLocation').value = '';
+            document.getElementById('filterWarehouse').value = '';
+            document.getElementById('filterCounter').value = '';
+            document.getElementById('filterTL').value = '';
+            currentFilters = { location: '', warehouse: '', counter: '', tl: '' };
+            loadInsightsData();
+        });
+
+        // Toast function
+        function showToast(message, type = 'error') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = message;
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${type === 'error' ? 'bg-red-500' : 'bg-green-500'} text-white`;
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Load insights data
+        async function loadInsightsData() {
+            try {
+                const params = new URLSearchParams();
+                if (currentFilters.location) params.append('location', currentFilters.location);
+                if (currentFilters.warehouse) params.append('warehouse', currentFilters.warehouse);
+                if (currentFilters.counter) params.append('counter', currentFilters.counter);
+                if (currentFilters.tl) params.append('tl', currentFilters.tl);
+
+                const response = await fetch(`/api/insights/dashboard?${params.toString()}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch insights data');
+                }
+                
+                const data = await response.json();
+                
+                // Update filter dropdowns with available options and full data for cascading
+                if (data.filterOptions) {
+                    updateFilterDropdowns(data.filterOptions, data);
+                }
+
+                // Update key metrics
+                document.getElementById('totalLines').textContent = data.totalLines || 0;
+                document.getElementById('activeJobs').textContent = data.activeJobs || 0;
+                document.getElementById('completedJobs').textContent = data.completedJobs || 0;
+                document.getElementById('totalScans').textContent = data.totalScans || 0;
+
+                // Update overall progress
+                updateOverallProgress(data.locationData || [], data.warehouseData || []);
+
+                // Update charts
+                updateLocationChart(data.locationData || []);
+                updateWarehouseChart(data.warehouseData || []);
+                updateStatusChart(data.statusData || []);
+                updateCounterChart(data.counterPerformance || []);
+
+                showToast('Data refreshed successfully', 'success');
+            } catch (error) {
+                console.error('Error loading insights data:', error);
+                showToast('Error loading insights data');
+            }
+        }
+
+        // Store all data for filtering
+        let allInsightsData = null;
+
+        // Update filter dropdowns with cascading logic
+        function updateFilterDropdowns(options, fullData) {
+            // Store full data for cascading
+            if (fullData) {
+                allInsightsData = fullData;
+            }
+
+            const locationSelect = document.getElementById('filterLocation');
+            const warehouseSelect = document.getElementById('filterWarehouse');
+            const counterSelect = document.getElementById('filterCounter');
+            const tlSelect = document.getElementById('filterTL');
+
+            // Preserve current selections
+            const currentLocation = locationSelect.value;
+            const currentWarehouse = warehouseSelect.value;
+            const currentCounter = counterSelect.value;
+            const currentTL = tlSelect.value;
+
+            // Filter options based on current selections
+            let filteredLocations = options.locations;
+            let filteredWarehouses = options.warehouses;
+            let filteredCounters = options.counters;
+            let filteredTLs = options.tls;
+
+            // If we have full data, apply cascading filters
+            if (allInsightsData && allInsightsData.allJobs) {
+                const jobs = allInsightsData.allJobs;
+
+                // Apply cascading based on what's selected
+                if (currentCounter) {
+                    // Filter everything based on counter
+                    const counterJobs = jobs.filter(j => j.assignedCounters.includes(currentCounter));
+                    filteredLocations = [...new Set(counterJobs.map(j => j.location))];
+                    filteredWarehouses = [...new Set(counterJobs.map(j => j.warehouse))];
+                    filteredTLs = [...new Set(counterJobs.map(j => j.tlName))];
+                } else if (currentTL) {
+                    // Filter everything based on TL
+                    const tlJobs = jobs.filter(j => j.tlName === currentTL);
+                    filteredLocations = [...new Set(tlJobs.map(j => j.location))];
+                    filteredWarehouses = [...new Set(tlJobs.map(j => j.warehouse))];
+                    filteredCounters = [...new Set(tlJobs.flatMap(j => j.assignedCounters.split(', ')))];
+                } else if (currentWarehouse) {
+                    // Filter based on warehouse
+                    const whJobs = jobs.filter(j => j.warehouse === currentWarehouse);
+                    filteredLocations = [...new Set(whJobs.map(j => j.location))];
+                    filteredCounters = [...new Set(whJobs.flatMap(j => j.assignedCounters.split(', ')))];
+                    filteredTLs = [...new Set(whJobs.map(j => j.tlName))];
+                } else if (currentLocation) {
+                    // Filter based on location
+                    const locJobs = jobs.filter(j => j.location === currentLocation);
+                    filteredWarehouses = [...new Set(locJobs.map(j => j.warehouse))];
+                    filteredCounters = [...new Set(locJobs.flatMap(j => j.assignedCounters.split(', ')))];
+                    filteredTLs = [...new Set(locJobs.map(j => j.tlName))];
+                }
+            }
+
+            // Update locations
+            locationSelect.innerHTML = '<option value="">All Locations</option>';
+            filteredLocations.forEach(loc => {
+                const option = document.createElement('option');
+                option.value = loc;
+                option.textContent = loc;
+                locationSelect.appendChild(option);
+            });
+            if (currentLocation && filteredLocations.includes(currentLocation)) {
+                locationSelect.value = currentLocation;
+            }
+
+            // Update warehouses
+            warehouseSelect.innerHTML = '<option value="">All Warehouses</option>';
+            filteredWarehouses.forEach(wh => {
+                const option = document.createElement('option');
+                option.value = wh;
+                option.textContent = wh;
+                warehouseSelect.appendChild(option);
+            });
+            if (currentWarehouse && filteredWarehouses.includes(currentWarehouse)) {
+                warehouseSelect.value = currentWarehouse;
+            }
+
+            // Update counters
+            counterSelect.innerHTML = '<option value="">All Counters</option>';
+            filteredCounters.forEach(c => {
+                if (c && c.trim()) {
+                    const option = document.createElement('option');
+                    option.value = c;
+                    option.textContent = c;
+                    counterSelect.appendChild(option);
+                }
+            });
+            if (currentCounter && filteredCounters.includes(currentCounter)) {
+                counterSelect.value = currentCounter;
+            }
+
+            // Update TLs
+            tlSelect.innerHTML = '<option value="">All TLs</option>';
+            filteredTLs.forEach(tl => {
+                const option = document.createElement('option');
+                option.value = tl;
+                option.textContent = tl;
+                tlSelect.appendChild(option);
+            });
+            if (currentTL && filteredTLs.includes(currentTL)) {
+                tlSelect.value = currentTL;
+            }
+        }
+
+        // Update location chart
+        function updateLocationChart(data) {
+            const ctx = document.getElementById('locationChart').getContext('2d');
+            
+            if (locationChart) {
+                locationChart.destroy();
+            }
+            
+            // Limit data to prevent infinite bars
+            const limitedData = data.slice(0, 10);
+            
+            locationChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: limitedData.map(d => d.location),
+                    datasets: [{
+                        label: 'Lines',
+                        data: limitedData.map(d => d.lines),
+                        backgroundColor: '#002664',
+                        borderColor: '#002664',
+                        borderWidth: 1
+                    }, {
+                        label: 'Active Jobs',
+                        data: limitedData.map(d => d.activeJobs),
+                        backgroundColor: '#4B87E0',
+                        borderColor: '#4B87E0',
+                        borderWidth: 1
+                    }, {
+                        label: 'Total Scans',
+                        data: limitedData.map(d => d.totalScans),
+                        backgroundColor: '#7BA3E8',
+                        borderColor: '#7BA3E8',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    indexAxis: 'x',
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#002664'
+                            },
+                            grid: {
+                                color: 'rgba(0, 38, 100, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#002664'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#002664',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update warehouse chart
+        function updateWarehouseChart(data) {
+            const ctx = document.getElementById('warehouseChart').getContext('2d');
+            
+            if (warehouseChart) {
+                warehouseChart.destroy();
+            }
+            
+            // Limit data to prevent infinite bars
+            const limitedData = data.slice(0, 10);
+            
+            warehouseChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: limitedData.map(d => d.warehouse),
+                    datasets: [{
+                        label: 'Lines',
+                        data: limitedData.map(d => d.lines),
+                        backgroundColor: '#002664',
+                        borderWidth: 1
+                    }, {
+                        label: 'Active Jobs',
+                        data: limitedData.map(d => d.activeJobs),
+                        backgroundColor: '#4B87E0',
+                        borderWidth: 1
+                    }, {
+                        label: 'Total Scans',
+                        data: limitedData.map(d => d.totalScans),
+                        backgroundColor: '#7BA3E8',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    indexAxis: 'x',
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#002664'
+                            },
+                            grid: {
+                                color: 'rgba(0, 38, 100, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#002664',
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#002664',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update counter chart
+        function updateCounterChart(data) {
+            const ctx = document.getElementById('counterChart').getContext('2d');
+            
+            if (counterChart) {
+                counterChart.destroy();
+            }
+
+            // Sort by scans and take top 10
+            const topCounters = data.sort((a, b) => b.totalScans - a.totalScans).slice(0, 10);
+            
+            counterChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: topCounters.map(d => d.name),
+                    datasets: [{
+                        label: 'Total Scans',
+                        data: topCounters.map(d => d.totalScans),
+                        backgroundColor: '#002664',
+                        borderColor: '#002664',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    indexAxis: 'y',
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#002664'
+                            },
+                            grid: {
+                                color: 'rgba(0, 38, 100, 0.1)'
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                color: '#002664'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update status chart
+        function updateStatusChart(data) {
+            const ctx = document.getElementById('statusChart').getContext('2d');
+            
+            if (statusChart) {
+                statusChart.destroy();
+            }
+            
+            statusChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.map(d => d.status),
+                    datasets: [{
+                        data: data.map(d => d.count),
+                        backgroundColor: [
+                            '#002664',
+                            '#1e3a8a',
+                            '#3b82f6',
+                            '#4B87E0',
+                            '#7BA3E8'
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#002664',
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                },
+                                padding: 15
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update overall progress displays
+        function updateOverallProgress(locationData, warehouseData) {
+            // Calculate overall progress using estimated totals
+            const overallEstimatedTotal = 2500; // 1000 KIZAD + 1500 JEBEL_ALI
+            let totalScans = 0;
+            
+            // Sum up all actual scans from location data
+            locationData.forEach(loc => {
+                totalScans += loc.totalScans || 0;
+            });
+
+            // Update overall progress bar
+            const overallPercentage = overallEstimatedTotal > 0 ? Math.min(100, (totalScans / overallEstimatedTotal) * 100) : 0;
+            document.getElementById('overallProgressBar').style.width = overallPercentage + '%';
+            document.getElementById('overallProgressText').textContent = overallPercentage.toFixed(1) + '%';
+            document.getElementById('overallProgressScans').textContent = `${totalScans.toLocaleString()} / ${overallEstimatedTotal.toLocaleString()}`;
+
+            // Update location progress with horizontal bars using estimated totals
+            const locationContainer = document.getElementById('locationProgressContainer');
+            locationContainer.innerHTML = '';
+            
+            locationData.forEach(loc => {
+                const locEstimatedTotal = loc.estimatedTotal || loc.targetQty || 0;
+                const locScans = loc.totalScans || 0;
+                const locPercentage = locEstimatedTotal > 0 ? Math.min(100, (locScans / locEstimatedTotal) * 100) : 0;
+                
+                const progressItem = document.createElement('div');
+                progressItem.className = 'mb-4';
+                progressItem.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <h5 class="font-semibold" style="color: #002664;">${loc.location}</h5>
+                        <span class="text-sm font-medium" style="color: #002664;">${locPercentage.toFixed(1)}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-6">
+                        <div class="h-6 rounded-full flex items-center justify-end pr-2 transition-all duration-500" style="width: ${locPercentage}%; background-color: #e30613;">
+                            <span class="text-white text-xs font-bold">${locScans.toLocaleString()} / ${locEstimatedTotal.toLocaleString()}</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">${loc.lines} lines | ${loc.activeJobs} active jobs</p>
+                `;
+                locationContainer.appendChild(progressItem);
+            });
+
+            // Update warehouse progress with horizontal bars using estimated totals
+            const warehouseContainer = document.getElementById('warehouseProgressContainer');
+            warehouseContainer.innerHTML = '';
+            
+            warehouseData.forEach(wh => {
+                const whEstimatedTotal = wh.estimatedTotal || wh.targetQty || 0;
+                const whScans = wh.totalScans || 0;
+                const whPercentage = whEstimatedTotal > 0 ? Math.min(100, (whScans / whEstimatedTotal) * 100) : 0;
+                
+                const progressItem = document.createElement('div');
+                progressItem.className = 'mb-4';
+                progressItem.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <h5 class="font-semibold text-sm" style="color: #002664;">${wh.warehouse}</h5>
+                        <span class="text-sm font-medium" style="color: #002664;">${whPercentage.toFixed(1)}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-5">
+                        <div class="h-5 rounded-full flex items-center justify-end pr-2 transition-all duration-500" style="width: ${whPercentage}%; background-color: #4B87E0;">
+                            <span class="text-white text-xs font-bold">${whScans.toLocaleString()} / ${whEstimatedTotal.toLocaleString()}</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">${wh.lines} lines | ${wh.activeJobs} active jobs</p>
+                `;
+                warehouseContainer.appendChild(progressItem);
+            });
+        }
+
+        
+
+        
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadInsightsData();
+            
+            // Auto-refresh every 30 seconds
+            setInterval(loadInsightsData, 30000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}VAS-PSN Management{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+</head>
+<body class="bg-gray-100">
+    {% if current_user.is_authenticated %}
+    <nav class="bg-blue-900 text-white shadow-lg fixed top-0 left-0 right-0 z-50">
+        <div class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-8">
+                <h1 class="text-xl font-bold">VAS-PSN Management</h1>
+                <div class="flex gap-6">
+                    <a href="{{ url_for('jobs.list_jobs') }}" class="hover:text-gray-200 transition-colors">Jobs</a>
+                    <a href="{{ url_for('payments.list_payments') }}" class="hover:text-gray-200 transition-colors">Payments</a>
+                    <a href="{{ url_for('live.dashboard') }}" class="hover:text-gray-200 transition-colors">Live</a>
+                    <a href="{{ url_for('map.live_map') }}" class="hover:text-gray-200 transition-colors">Map</a>
+                    <a href="{{ url_for('analytics.dashboard') }}" class="hover:text-gray-200 transition-colors">Analytics</a>
+                    {% if current_user.role == 'admin' %}
+                    <a href="{{ url_for('admin.users') }}" class="hover:text-gray-200 transition-colors">Admin</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-sm">{{ current_user.name }} ({{ current_user.role }})</span>
+                <a href="{{ url_for('auth.logout') }}" class="bg-red-600 px-4 py-2 rounded hover:bg-red-700 transition-colors font-medium text-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="container mx-auto px-4 py-2 mt-14">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="mb-4 p-4 rounded-lg {% if category == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

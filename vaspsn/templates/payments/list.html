@@ -1,0 +1,684 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-bold">Payment Tracking</h2>
+        <div class="flex gap-2">
+            <button onclick="toggleBulkEdit()" id="bulkEditBtn" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                Bulk Edit
+            </button>
+            <a href="{{ url_for('payments.export_payments') }}" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                Export Excel
+            </a>
+        </div>
+    </div>
+
+    <!-- Bulk Edit Form (hidden by default) -->
+    <div id="bulkEditFormContainer" class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4 hidden">
+        <form id="bulkEditForm" method="POST" action="{{ url_for('payments.bulk_update', search=search or '', status=status_filter or '', pi_approval=pi_approval_filter or '', month=month_filter or '', year=year_filter or '', date_from=date_from or '', date_to=date_to or '', page=pagination.page) }}" onsubmit="return confirmBulkUpdate()">
+            <div class="grid grid-cols-1 md:grid-cols-7 gap-4 items-end">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Job Date</label>
+                    <input type="date" name="job_date" 
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">PI Number</label>
+                    <input type="text" name="pi_no" placeholder="Leave blank to skip"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">PO Number</label>
+                    <input type="text" name="po_no" placeholder="Leave blank to skip"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Invoice Number</label>
+                    <input type="text" name="invoice_no" placeholder="Leave blank to skip"
+                           class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">PI Approval</label>
+                    <select name="pi_approval" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Don't change</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Payment Status</label>
+                    <select name="payment_status" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="">Don't change</option>
+                            <option value="Unpaid">Unpaid</option>
+                            <option value="Paid">Paid</option>
+                        </select>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700">
+                        Update (<span id="selectedCount">0</span>)
+                    </button>
+                    <button type="button" onclick="toggleBulkEdit()" class="bg-gray-400 text-white px-4 py-2 rounded hover:bg-gray-500">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-lg shadow p-6">
+            <p class="text-sm text-gray-600">Total Revenue</p>
+            <p class="text-3xl font-bold text-blue-900">{{ '{:,.2f}'.format(total_revenue) }}</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <p class="text-sm text-gray-600">Total Cost</p>
+            <p class="text-3xl font-bold text-red-600">{{ '{:,.2f}'.format(total_costs) }}</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <p class="text-sm text-gray-600">Gross Profit</p>
+            <p class="text-3xl font-bold text-green-600">{{ '{:,.2f}'.format(total_profit) }}</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <p class="text-sm text-gray-600">Avg Margin</p>
+            <p class="text-3xl font-bold text-purple-600">{{ '{:.1f}'.format(avg_margin) }}%</p>
+        </div>
+    </div>
+
+    <!-- Invoice Summary -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-lg shadow p-3">
+            <h3 class="text-sm font-semibold mb-2 text-gray-800">Total Invoiced</h3>
+            <div class="space-y-1 text-xs">
+                <div class="flex justify-between items-center">
+                    <span class="text-3xl font-bold text-green-600">{{ '{:,.0f}'.format(total_invoiced) }}</span>
+                </div>
+                <div class="text-gray-600 mt-2">
+                    <p>{{ jobs_with_invoice }} jobs (PI with tax invoice)</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-3">
+            <h3 class="text-sm font-semibold mb-2 text-gray-800">Pending Invoices</h3>
+            <div class="space-y-1 text-xs">
+                <div class="flex justify-between items-center">
+                    <span class="text-3xl font-bold text-orange-600">{{ '{:,.0f}'.format(pending_invoice_value) }}</span>
+                </div>
+                <div class="text-gray-600 mt-2">
+                    <p>{{ pending_invoice_count }} jobs (PI without tax invoice)</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-3">
+            <h3 class="text-sm font-semibold mb-2 text-gray-800">Jobs Paid</h3>
+            <div class="space-y-1 text-xs">
+                <div class="flex justify-between items-center">
+                    <span class="text-3xl font-bold text-blue-600">{{ '{:,.0f}'.format(paid_invoices_value) }}</span>
+                </div>
+                <div class="text-gray-600 mt-2">
+                    <p>{{ paid_invoices_count }} jobs paid</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-3">
+            <h3 class="text-sm font-semibold mb-2 text-gray-800">Jobs Outstanding</h3>
+            <div class="space-y-1 text-xs">
+                <div class="flex justify-between items-center">
+                    <span class="text-3xl font-bold text-red-600">{{ '{:,.0f}'.format(unpaid_invoices_value) }}</span>
+                </div>
+                <div class="text-gray-600 mt-2">
+                    <p>{{ unpaid_invoices_count }} jobs outstanding</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Jobs Payment Table - Larger and Scrollable -->
+    <div class="bg-white rounded-lg shadow p-6 flex flex-col" style="height: calc(100vh - 420px); min-height: 500px;">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">Job Payment Details</h3>
+            <div class="text-sm text-gray-600">
+                Showing {{ jobs_with_payments|length }} of {{ pagination.total }} jobs
+            </div>
+        </div>
+
+        <!-- Search and Filters -->
+        <div class="bg-gray-50 rounded-lg p-2 mb-3">
+            <form method="GET" id="paymentFilterForm">
+                <div class="flex flex-wrap items-end gap-2">
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-medium mb-0.5">Search</label>
+                        <input type="text" name="search" id="paymentSearchInput" placeholder="Job, client, PI#..." value="{{ search or '' }}"
+                               class="w-full px-2 py-1 text-sm border rounded focus:ring-1 focus:ring-blue-500">
+                    </div>
+                    <div class="w-[130px]">
+                        <label class="block text-xs font-medium mb-0.5">Date From</label>
+                        <input type="date" name="date_from" id="dateFromFilter" value="{{ date_from or '' }}"
+                               class="w-full px-2 py-1 text-sm border rounded focus:ring-1 focus:ring-blue-500">
+                    </div>
+                    <div class="w-[130px]">
+                        <label class="block text-xs font-medium mb-0.5">Date To</label>
+                        <input type="date" name="date_to" id="dateToFilter" value="{{ date_to or '' }}"
+                               class="w-full px-2 py-1 text-sm border rounded focus:ring-1 focus:ring-blue-500">
+                    </div>
+                    <div class="w-[90px]">
+                        <label class="block text-xs font-medium mb-0.5">Year</label>
+                        <select name="year" id="yearFilter" class="w-full px-2 py-1 text-sm border rounded focus:ring-1 focus:ring-blue-500">
+                            <option value="">All</option>
+                            {% for year in available_years %}
+                            <option value="{{ year }}" {% if year_filter == year %}selected{% endif %}>{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="w-[100px]">
+                        <label class="block text-xs font-medium mb-0.5">Month</label>
+                        <select name="month" id="monthFilter" class="w-full px-2 py-1 text-sm border rounded focus:ring-1 focus:ring-blue-500">
+                            <option value="">All</option>
+                            <option value="01" {% if month_filter == '01' %}selected{% endif %}>Jan</option>
+                            <option value="02" {% if month_filter == '02' %}selected{% endif %}>Feb</option>
+                            <option value="03" {% if month_filter == '03' %}selected{% endif %}>Mar</option>
+                            <option value="04" {% if month_filter == '04' %}selected{% endif %}>Apr</option>
+                            <option value="05" {% if month_filter == '05' %}selected{% endif %}>May</option>
+                            <option value="06" {% if month_filter == '06' %}selected{% endif %}>Jun</option>
+                            <option value="07" {% if month_filter == '07' %}selected{% endif %}>Jul</option>
+                            <option value="08" {% if month_filter == '08' %}selected{% endif %}>Aug</option>
+                            <option value="09" {% if month_filter == '09' %}selected{% endif %}>Sep</option>
+                            <option value="10" {% if month_filter == '10' %}selected{% endif %}>Oct</option>
+                            <option value="11" {% if month_filter == '11' %}selected{% endif %}>Nov</option>
+                            <option value="12" {% if month_filter == '12' %}selected{% endif %}>Dec</option>
+                        </select>
+                    </div>
+                    <div class="w-[90px]">
+                        <label class="block text-xs font-medium mb-0.5">Status</label>
+                        <select name="status" id="statusFilter" class="w-full px-2 py-1 text-sm border rounded focus:ring-1 focus:ring-blue-500">
+                            <option value="">All</option>
+                            <option value="Unpaid" {% if status_filter == 'Unpaid' %}selected{% endif %}>Unpaid</option>
+                            <option value="Paid" {% if status_filter == 'Paid' %}selected{% endif %}>Paid</option>
+                        </select>
+                    </div>
+                    <div class="w-[100px]">
+                        <label class="block text-xs font-medium mb-0.5">PI Approval</label>
+                        <select name="pi_approval" id="piApprovalFilter" class="w-full px-2 py-1 text-sm border rounded focus:ring-1 focus:ring-blue-500">
+                            <option value="">All</option>
+                            <option value="Pending" {% if pi_approval_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                            <option value="Approved" {% if pi_approval_filter == 'Approved' %}selected{% endif %}>Approved</option>
+                            <option value="Rejected" {% if pi_approval_filter == 'Rejected' %}selected{% endif %}>Rejected</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end gap-1">
+                        <button type="submit" class="bg-blue-600 text-white px-3 py-1 text-sm rounded hover:bg-blue-700">Filter</button>
+                        {% if search or status_filter or pi_approval_filter or month_filter or year_filter or date_from or date_to %}
+                        <a href="{{ url_for('payments.list_payments') }}" class="bg-gray-400 text-white px-2 py-1 text-sm rounded hover:bg-gray-500">Clear</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <script>
+        // Auto-search on typing with debounce
+        let paymentSearchTimeout;
+        document.getElementById('paymentSearchInput').addEventListener('input', function(e) {
+            clearTimeout(paymentSearchTimeout);
+            paymentSearchTimeout = setTimeout(() => {
+                document.getElementById('paymentFilterForm').submit();
+            }, 500);
+        });
+
+        // Auto-submit on filter change
+        document.getElementById('yearFilter').addEventListener('change', function() {
+            document.getElementById('paymentFilterForm').submit();
+        });
+        document.getElementById('monthFilter').addEventListener('change', function() {
+            document.getElementById('paymentFilterForm').submit();
+        });
+        document.getElementById('statusFilter').addEventListener('change', function() {
+            document.getElementById('paymentFilterForm').submit();
+        });
+        document.getElementById('piApprovalFilter').addEventListener('change', function() {
+            document.getElementById('paymentFilterForm').submit();
+        });
+        document.getElementById('dateFromFilter').addEventListener('change', function() {
+            document.getElementById('paymentFilterForm').submit();
+        });
+        document.getElementById('dateToFilter').addEventListener('change', function() {
+            document.getElementById('paymentFilterForm').submit();
+        });
+
+        // Toggle return jobs visibility
+        function toggleReturns(jobId) {
+            const returnRows = document.querySelectorAll('.return-row-' + jobId);
+            const toggleIcon = document.getElementById('toggle-icon-' + jobId);
+            returnRows.forEach(row => {
+                row.classList.toggle('hidden');
+            });
+            toggleIcon.classList.toggle('rotate-90');
+        }
+
+        // Bulk edit functionality
+        function toggleBulkEdit() {
+            const bulkEditFormContainer = document.getElementById('bulkEditFormContainer');
+            const checkboxes = document.querySelectorAll('.bulk-edit-checkbox');
+            const bulkEditBtn = document.getElementById('bulkEditBtn');
+
+            bulkEditFormContainer.classList.toggle('hidden');
+            checkboxes.forEach(cb => {
+                cb.classList.remove('hidden');
+                cb.style.display = bulkEditFormContainer.classList.contains('hidden') ? 'none' : 'inline-block';
+            });
+
+            if (bulkEditFormContainer.classList.contains('hidden')) {
+                bulkEditBtn.textContent = 'Bulk Edit';
+                bulkEditBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                bulkEditBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                // Uncheck all
+                document.querySelectorAll('.job-checkbox').forEach(cb => cb.checked = false);
+                updateSelectedCount();
+            } else {
+                bulkEditBtn.textContent = 'Cancel Bulk Edit';
+                bulkEditBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                bulkEditBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+            }
+        }
+
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAll');
+            const checkboxes = document.querySelectorAll('.job-checkbox');
+            checkboxes.forEach(cb => cb.checked = selectAll.checked);
+            // Uncheck "Select All Pages" when manually selecting on current page
+            document.getElementById('selectAllPages').checked = false;
+            document.getElementById('selectAllPagesHidden').value = '';
+            updateSelectedCount();
+        }
+
+        function toggleSelectAllPages() {
+            const selectAllPages = document.getElementById('selectAllPages');
+            const selectAllPagesHidden = document.getElementById('selectAllPagesHidden');
+            const checkboxes = document.querySelectorAll('.job-checkbox');
+            const selectAll = document.getElementById('selectAll');
+            
+            if (selectAllPages.checked) {
+                // Select all on current page and mark for all pages
+                checkboxes.forEach(cb => cb.checked = true);
+                selectAll.checked = true;
+                selectAllPagesHidden.value = 'true';
+                // Update count to show total jobs across all pages
+                document.getElementById('selectedCount').textContent = '{{ pagination.total }}';
+            } else {
+                selectAllPagesHidden.value = '';
+                updateSelectedCount();
+            }
+        }
+
+        function updateSelectedCount() {
+            const count = document.querySelectorAll('.job-checkbox:checked').length;
+            document.getElementById('selectedCount').textContent = count;
+
+            // Update totals based on selected checkboxes
+            if (count > 0) {
+                updateTotalsForSelected();
+            } else {
+                resetTotalsToFiltered();
+            }
+        }
+
+        function updateTotalsForSelected() {
+            const selectedCheckboxes = document.querySelectorAll('.job-checkbox:checked');
+            let totalRevenue = 0;
+            let totalCost = 0;
+            let totalManpower = 0;
+            let totalManpowerCost = 0;
+            let totalManpowerRevenue = 0;
+            let totalTrucks = 0;
+            let totalTruckCost = 0;
+            let totalTruckRevenue = 0;
+            let totalDetentionCharges = 0;
+            let totalEntryCharges = 0;
+            let totalOtherCosts = 0;
+            let totalOtherRevenue = 0;
+            let marginSum = 0;
+            let marginCount = 0;
+
+            selectedCheckboxes.forEach(checkbox => {
+                const row = checkbox.closest('tr');
+                const jobData = extractJobDataFromRow(row);
+
+                totalRevenue += jobData.revenue;
+                totalCost += jobData.cost;
+                totalManpower += jobData.manpower;
+                totalManpowerCost += jobData.manpowerCost;
+                totalManpowerRevenue += jobData.manpowerRevenue;
+                totalTrucks += jobData.trucks;
+                totalTruckCost += jobData.truckCost;
+                totalTruckRevenue += jobData.truckRevenue;
+                totalDetentionCharges += jobData.detentionCharges;
+                totalEntryCharges += jobData.entryCharges;
+                totalOtherCosts += jobData.otherCost;
+                totalOtherRevenue += jobData.otherRevenue;
+
+                if (jobData.margin > 0) {
+                    marginSum += jobData.margin;
+                    marginCount++;
+                }
+            });
+
+            const avgMargin = marginCount > 0 ? marginSum / marginCount : 0;
+            const grossProfit = totalRevenue - totalCost;
+
+            updateSummaryCards(totalRevenue, totalCost, grossProfit, avgMargin,
+                totalManpower, totalManpowerCost, totalManpowerRevenue,
+                totalTrucks, totalTruckCost, totalTruckRevenue,
+                totalDetentionCharges, totalEntryCharges,
+                totalOtherCosts, totalOtherRevenue);
+        }
+
+        function extractJobDataFromRow(row) {
+            return {
+                revenue: parseFloat(row.dataset.revenue || '0'),
+                cost: parseFloat(row.dataset.cost || '0'),
+                margin: parseFloat(row.dataset.margin || '0'),
+                manpower: parseInt(row.dataset.manpower || '0'),
+                manpowerCost: parseFloat(row.dataset.manpowerCost || '0'),
+                manpowerRevenue: parseFloat(row.dataset.manpowerRevenue || '0'),
+                trucks: parseInt(row.dataset.trucks || '0'),
+                truckCost: parseFloat(row.dataset.truckCost || '0'),
+                truckRevenue: parseFloat(row.dataset.truckRevenue || '0'),
+                detentionCharges: parseFloat(row.dataset.detention || '0'),
+                entryCharges: parseFloat(row.dataset.entry || '0'),
+                otherCost: parseFloat(row.dataset.otherCost || '0'),
+                otherRevenue: parseFloat(row.dataset.otherRevenue || '0')
+            };
+        }
+
+        function updateSummaryCards(revenue, cost, profit, margin,
+            manpower, manpowerCost, manpowerRevenue,
+            trucks, truckCost, truckRevenue,
+            detention, entry, otherCost, otherRevenue) {
+
+            document.querySelector('.bg-white.rounded-lg.shadow.p-6:nth-of-type(1) .text-3xl').textContent = 
+                revenue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            document.querySelector('.bg-white.rounded-lg.shadow.p-6:nth-of-type(2) .text-3xl').textContent = 
+                cost.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            document.querySelector('.bg-white.rounded-lg.shadow.p-6:nth-of-type(3) .text-3xl').textContent = 
+                profit.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            document.querySelector('.bg-white.rounded-lg.shadow.p-6:nth-of-type(4) .text-3xl').textContent = 
+                margin.toFixed(1) + '%';
+
+            // Update utilization cards
+            const utilizationCards = document.querySelectorAll('.bg-white.rounded-lg.shadow.p-3');
+
+            // Manpower
+            utilizationCards[0].querySelector('.space-y-1 > div:nth-child(1) .font-bold').textContent = manpower;
+            utilizationCards[0].querySelector('.space-y-1 > div:nth-child(2) .font-bold').textContent = 
+                manpowerCost.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            utilizationCards[0].querySelector('.space-y-1 > div:nth-child(3) .font-bold').textContent = 
+                manpowerRevenue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            // Trucks
+            utilizationCards[1].querySelector('.space-y-1 > div:nth-child(1) .font-bold').textContent = trucks;
+            utilizationCards[1].querySelector('.space-y-1 > div:nth-child(2) .font-bold').textContent = 
+                truckCost.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            utilizationCards[1].querySelector('.space-y-1 > div:nth-child(3) .font-bold').textContent = 
+                truckRevenue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            // Other costs
+            utilizationCards[2].querySelector('.space-y-1 > div:nth-child(1) .font-bold').textContent = 
+                otherCost.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            utilizationCards[2].querySelector('.space-y-1 > div:nth-child(2) .font-bold').textContent = 
+                otherRevenue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            // Detention & Entry
+            utilizationCards[3].querySelector('.space-y-1 > div:nth-child(1) .font-bold').textContent = 
+                detention.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            utilizationCards[3].querySelector('.space-y-1 > div:nth-child(2) .font-bold').textContent = 
+                entry.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        function resetTotalsToFiltered() {
+            // Reset to server-side filtered totals
+            location.reload();
+        }
+
+        function confirmBulkUpdate() {
+            const selectAllPages = document.getElementById('selectAllPages').checked;
+            const count = selectAllPages ? {{ pagination.total }} : document.querySelectorAll('.job-checkbox:checked').length;
+            if (count === 0) {
+                alert('Please select at least one job to update.');
+                return false;
+            }
+            return confirm(`Are you sure you want to update ${count} job(s)?`);
+        }
+        </script>
+        <div class="overflow-auto flex-1">
+            <table class="min-w-full border-collapse">
+                <thead class="bg-gray-50 sticky top-0 z-10">
+                    <tr>
+                        <th class="px-3 py-2 text-center text-xs font-medium bg-gray-50 border-b">
+                            <div class="flex flex-col items-center gap-1">
+                                <div>
+                                    <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" class="bulk-edit-checkbox hidden">
+                                    <label for="selectAll" class="bulk-edit-checkbox hidden cursor-pointer text-xs">Page</label>
+                                </div>
+                                <div>
+                                    <input type="checkbox" id="selectAllPages" onchange="toggleSelectAllPages()" class="bulk-edit-checkbox hidden" form="bulkEditForm">
+                                    <input type="hidden" id="selectAllPagesHidden" name="select_all_pages" value="" form="bulkEditForm">
+                                    <label for="selectAllPages" class="bulk-edit-checkbox hidden cursor-pointer text-xs text-blue-600 font-medium">All ({{ pagination.total }})</label>
+                                </div>
+                            </div>
+                        </th>
+                        <th class="px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">Date</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">Job Code</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Manpower Qty</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">FTE Revenue</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Truck Qty</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">Type</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Truck Revenue</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Detention Charges</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Entry Fees</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Other Revenue</th>
+                        <th class="px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Total Revenue</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">PI Status</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">PI #</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">PO #</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">INV #</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">Payment Status</th>
+                        <th class="px-3 py-2 text-center text-xs font-medium bg-gray-50 border-b">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in jobs_with_payments %}
+                    {% set job = item.job %}
+                    {% set returns = item.returns %}
+                    <!-- Main Job Row -->
+                    <tr class="border-t hover:bg-gray-50 {% if returns %}font-semibold{% endif %}"
+                        data-revenue="{{ job.selling_total }}"
+                        data-cost="{{ job.cost_total }}"
+                        data-margin="{{ job.margin_pct }}"
+                        data-manpower="{{ job.manpower_qty }}"
+                        data-manpower-cost="{{ job.fte_total_cost }}"
+                        data-manpower-revenue="{{ job.fte_total_selling }}"
+                        data-trucks="{{ job.truck_qty or 0 }}"
+                        data-truck-cost="{{ job.truck_total_cost or 0 }}"
+                        data-truck-revenue="{{ job.truck_total_selling or 0 }}"
+                        data-detention="{{ job.detention_charges or 0 }}"
+                        data-entry="{{ job.entry_charges or 0 }}"
+                        data-other-cost="{{ job.other_cost or 0 }}"
+                        data-other-revenue="{{ job.other_revenue or 0 }}">
+                        <td class="px-3 py-2 text-center text-xs border-b">
+                            <input type="checkbox" name="job_ids" value="{{ job.id }}" 
+                                   class="job-checkbox bulk-edit-checkbox hidden" 
+                                   onchange="updateSelectedCount()" form="bulkEditForm">
+                        </td>
+                        <td class="px-3 py-2 text-xs border-b">
+                            {% if returns %}
+                            <button onclick="toggleReturns({{ job.id }})" class="mr-1 text-blue-600 hover:text-blue-800">
+                                <svg id="toggle-icon-{{ job.id }}" class="w-4 h-4 inline transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                </svg>
+                            </button>
+                            {% endif %}
+                            {{ job.date.strftime('%Y-%m-%d') }}
+                        </td>
+                        <td class="px-3 py-2 text-xs border-b">
+                            <a href="{{ url_for('jobs.edit_job', job_id=job.id) }}" class="text-blue-600 hover:underline">
+                                {{ job.job_code }}
+                            </a>
+                            {% if returns %}
+                            <span class="ml-1 px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-800">+{{ returns|length }} return{% if returns|length > 1 %}s{% endif %}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ job.manpower_qty }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ '{:,.2f}'.format(job.fte_total_selling) }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ job.truck_qty or 0 }}</td>
+                        <td class="px-3 py-2 text-xs border-b">{{ job.truck_type or '-' }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ '{:,.2f}'.format(job.truck_total_selling or 0) }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ '{:,.2f}'.format(job.detention_charges or 0) }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ '{:,.2f}'.format(job.entry_charges or 0) }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ '{:,.2f}'.format(job.other_revenue or 0) }}</td>
+                        <td class="px-3 py-2 text-right text-xs font-semibold text-green-600 border-b">{{ '{:,.2f}'.format(job.selling_total) }}</td>
+                        <td class="px-3 py-2 text-xs border-b">
+                            {% if job.pi_approval == 'Approved' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Approved</span>
+                            {% elif job.pi_approval == 'Rejected' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Rejected</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-2 text-xs border-b">{{ job.pi_no if job.pi_no and job.pi_no != 'None' else '' }}</td>
+                        <td class="px-3 py-2 text-xs border-b">{{ job.po_no if job.po_no and job.po_no != 'None' else '' }}</td>
+                        <td class="px-3 py-2 text-xs border-b">{{ job.invoice_no if job.invoice_no and job.invoice_no != 'None' else '' }}</td>
+                        <td class="px-3 py-2 text-xs border-b">
+                            {% if job.job_status == 'Paid' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Paid</span>
+                            {% elif job.job_status == 'Billed' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">Billed</span>
+                            {% elif job.job_status == 'Done' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-purple-100 text-purple-800">Done</span>
+                            {% elif job.job_status == 'In Progress' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">In Progress</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">{{ job.job_status or 'Planned' }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-2 text-center text-xs border-b">
+                            <a href="{{ url_for('jobs.edit_job', job_id=job.id) }}" class="text-blue-600 hover:text-blue-800" title="Edit Job">
+                                <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/>
+                                </svg>
+                            </a>
+                        </td>
+                    </tr>
+
+                    <!-- Return Job Sub-rows (initially hidden) -->
+                    {% for return_job in returns %}
+                    <tr class="return-row-{{ job.id }} hidden bg-blue-50 border-t hover:bg-blue-100"
+                        data-revenue="{{ return_job.selling_total }}"
+                        data-cost="{{ return_job.cost_total }}"
+                        data-margin="{{ return_job.margin_pct }}"
+                        data-manpower="{{ return_job.manpower_qty }}"
+                        data-manpower-cost="{{ return_job.fte_total_cost }}"
+                        data-manpower-revenue="{{ return_job.fte_total_selling }}"
+                        data-trucks="{{ return_job.truck_qty or 0 }}"
+                        data-truck-cost="{{ return_job.truck_total_cost or 0 }}"
+                        data-truck-revenue="{{ return_job.truck_total_selling or 0 }}"
+                        data-detention="{{ return_job.detention_charges or 0 }}"
+                        data-entry="{{ return_job.entry_charges or 0 }}"
+                        data-other-cost="{{ return_job.other_cost or 0 }}"
+                        data-other-revenue="{{ return_job.other_revenue or 0 }}">
+                        <td class="px-3 py-2 text-center text-xs border-b">
+                            <input type="checkbox" name="job_ids" value="{{ return_job.id }}" 
+                                   class="job-checkbox bulk-edit-checkbox hidden" 
+                                   onchange="updateSelectedCount()" form="bulkEditForm">
+                        </td>
+                        <td class="px-3 py-2 text-xs border-b pl-8">{{ return_job.date.strftime('%Y-%m-%d') }}</td>
+                        <td class="px-3 py-2 text-xs border-b">
+                            <a href="{{ url_for('jobs.edit_job', job_id=return_job.id) }}" class="text-blue-600 hover:underline">
+                                ↪ {{ return_job.job_code }}
+                            </a>
+                            <span class="ml-1 px-2 py-0.5 text-xs rounded-full bg-orange-100 text-orange-800">Return</span>
+                        </td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ return_job.manpower_qty }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ '{:,.2f}'.format(return_job.fte_total_selling) }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ return_job.truck_qty or 0 }}</td>
+                        <td class="px-3 py-2 text-xs border-b">{{ return_job.truck_type or '-' }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ '{:,.2f}'.format(return_job.truck_total_selling or 0) }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ '{:,.2f}'.format(return_job.detention_charges or 0) }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ '{:,.2f}'.format(return_job.entry_charges or 0) }}</td>
+                        <td class="px-3 py-2 text-right text-xs border-b">{{ '{:,.2f}'.format(return_job.other_revenue or 0) }}</td>
+                        <td class="px-3 py-2 text-right text-xs text-green-600 border-b">{{ '{:,.2f}'.format(return_job.selling_total) }}</td>
+                        <td class="px-3 py-2 text-xs border-b">
+                            {% if return_job.pi_approval == 'Approved' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Approved</span>
+                            {% elif return_job.pi_approval == 'Rejected' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Rejected</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-2 text-xs border-b">{{ return_job.pi_no if return_job.pi_no and return_job.pi_no != 'None' else '' }}</td>
+                        <td class="px-3 py-2 text-xs border-b">{{ return_job.po_no if return_job.po_no and return_job.po_no != 'None' else '' }}</td>
+                        <td class="px-3 py-2 text-xs border-b">{{ return_job.invoice_no if return_job.invoice_no and return_job.invoice_no != 'None' else '' }}</td>
+                        <td class="px-3 py-2 text-xs border-b">
+                            {% if return_job.job_status == 'Paid' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Paid</span>
+                            {% elif return_job.job_status == 'Billed' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">Billed</span>
+                            {% elif return_job.job_status == 'Done' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-purple-100 text-purple-800">Done</span>
+                            {% elif return_job.job_status == 'In Progress' %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">In Progress</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800">{{ return_job.job_status or 'Planned' }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-2 text-center text-xs border-b">
+                            <a href="{{ url_for('jobs.edit_job', job_id=return_job.id) }}" class="text-blue-600 hover:text-blue-800" title="Edit Job">
+                                <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/>
+                                </svg>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Controls -->
+        {% if pagination.pages > 1 %}
+        <div class="flex justify-center gap-2 items-center mt-4 pt-4 border-t">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('payments.list_payments', page=pagination.prev_num, search=search or '', status=status_filter or '', pi_approval=pi_approval_filter or '', month=month_filter or '', year=year_filter or '') }}" 
+               class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Previous</a>
+            {% else %}
+            <span class="px-4 py-2 bg-gray-300 text-gray-500 rounded cursor-not-allowed">Previous</span>
+            {% endif %}
+
+            <span class="px-4 py-2 bg-gray-200 rounded font-medium">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+
+            {% if pagination.has_next %}
+            <a href="{{ url_for('payments.list_payments', page=pagination.next_num, search=search or '', status=status_filter or '', pi_approval=pi_approval_filter or '', month=month_filter or '', year=year_filter or '') }}" 
+               class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Next</a>
+            {% else %}
+            <span class="px-4 py-2 bg-gray-300 text-gray-500 rounded cursor-not-allowed">Next</span>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

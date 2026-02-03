@@ -1,0 +1,385 @@
+<html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VAS-PSN Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+<style>
+/* Hide navigation in fullscreen mode */
+:fullscreen nav,
+:-webkit-full-screen nav,
+:-moz-full-screen nav,
+:-ms-fullscreen nav {
+    display: none !important;
+}
+
+*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width: 640px){.container{max-width:640px}}@media (min-width: 768px){.container{max-width:768px}}@media (min-width: 1024px){.container{max-width:1024px}}@media (min-width: 1280px){.container{max-width:1280px}}@media (min-width: 1536px){.container{max-width:1536px}}.sticky{position:sticky}.top-0{top:0px}.z-10{z-index:10}.mx-auto{margin-left:auto;margin-right:auto}.mb-6{margin-bottom:1.5rem}.mr-2{margin-right:0.5rem}.mt-1{margin-top:0.25rem}.inline{display:inline}.flex{display:flex}.h-4{height:1rem}.w-20{width:5rem}.w-24{width:6rem}.w-28{width:7rem}.w-32{width:8rem}.w-4{width:1rem}.w-40{width:10rem}.min-w-full{min-width:100%}.flex-1{flex:1 1 0%}.border-collapse{border-collapse:collapse}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-2{gap:0.5rem}.gap-4{gap:1rem}.gap-8{gap:2rem}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.rounded{border-radius:0.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-blue-900{--tw-bg-opacity:1;background-color:rgb(30 58 138 / var(--tw-bg-opacity, 1))}.bg-gray-50{--tw-bg-opacity:1;background-color:rgb(249 250 251 / var(--tw-bg-opacity, 1))}.bg-purple-100{--tw-bg-opacity:1;background-color:rgb(243 232 255 / var(--tw-bg-opacity, 1))}.bg-red-600{--tw-bg-opacity:1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-green-100{--tw-bg-opacity:1;background-color:rgb(220 252 231 / var(--tw-bg-opacity, 1))}.p-6{padding:1.5rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-8{padding-top:2rem;padding-bottom:2rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.text-2xl{font-size:1.5rem;line-height:2rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.text-gray-600{--tw-text-opacity:1;color:rgb(75 85 99 / var(--tw-text-opacity, 1))}.text-green-600{--tw-text-opacity:1;color:rgb(22 163 74 / var(--tw-text-opacity, 1))}.text-purple-800{--tw-text-opacity:1;color:rgb(107 33 168 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-green-800{--tw-text-opacity:1;color:rgb(22 101 52 / var(--tw-text-opacity, 1))}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-800:hover{--tw-bg-opacity:1;background-color:rgb(30 64 175 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-50:hover{--tw-bg-opacity:1;background-color:rgb(249 250 251 / var(--tw-bg-opacity, 1))}.hover\:bg-red-700:hover{--tw-bg-opacity:1;background-color:rgb(185 28 28 / var(--tw-bg-opacity, 1))}.hover\:text-blue-200:hover{--tw-text-opacity:1;color:rgb(191 219 254 / var(--tw-text-opacity, 1))}.hover\:text-blue-800:hover{--tw-text-opacity:1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.hover\:text-red-800:hover{--tw-text-opacity:1;color:rgb(153 27 27 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246 / var(--tw-ring-opacity, 1))}</style><style>                      .htmx-indicator{opacity:0}                      .htmx-request .htmx-indicator{opacity:1; transition: opacity 200ms ease-in;}                      .htmx-request.htmx-indicator{opacity:1; transition: opacity 200ms ease-in;}                    </style></head>
+<body class="bg-gray-50">
+
+    <nav class="bg-blue-900 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-8">
+                <h1 class="text-xl font-bold">VAS-PSN Management</h1>
+                <div class="flex gap-4">
+                    <a href="/jobs/" class="hover:text-blue-200">Jobs</a>
+                    <a href="/payments/" class="hover:text-blue-200">Payments</a>
+                    <a href="/analytics/dashboard" class="hover:text-blue-200">Analytics</a>
+
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <span>Mohamad Jawad (ops)</span>
+                <a href="/auth/logout" class="bg-red-600 px-4 py-2 rounded hover:bg-red-700">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+
+    <main class="container mx-auto px-4 py-8">
+
+
+
+
+
+<div class="bg-white rounded-lg shadow p-6 flex flex-col" style="height: calc(100vh - 200px);">
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-2xl font-bold">Jobs Management</h1>
+            <p class="text-sm text-gray-600 mt-1">Total: 4 jobs</p>
+        </div>
+        <div class="flex gap-2">
+
+        </div>
+    </div>
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">Jobs</h2>
+        <div class="flex gap-2">
+            <form method="GET" id="searchForm" class="flex gap-2">
+                <input type="text" name="search" id="searchInput" placeholder="Search jobs..." value="" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                <select name="year" id="yearFilter" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Years</option>
+
+                    <option value="2025">2025</option>
+
+                </select>
+                <select name="month" id="monthFilter" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Months</option>
+                    <option value="01">January</option>
+                    <option value="02">February</option>
+                    <option value="03">March</option>
+                    <option value="04">April</option>
+                    <option value="05">May</option>
+                    <option value="06">June</option>
+                    <option value="07">July</option>
+                    <option value="08">August</option>
+                    <option value="09">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                </select>
+
+            </form>
+            <a href="/import/export?search=&amp;year=&amp;month=&amp;approved_by=" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                Export Excel
+            </a>
+            <a href="/jobs/new" class="bg-blue-900 text-white px-4 py-2 rounded hover:bg-blue-800">
+                New Job
+            </a>
+            <button onclick="deleteAllJobs()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+                Delete All Jobs
+            </button>
+        </div>
+    </div>
+    <!-- Jobs Table - Larger and Scrollable -->
+    <div class="bg-white rounded-lg shadow overflow-hidden flex flex-col" style="height: calc(100vh - 280px); min-height: 600px;">
+        <div class="overflow-auto flex-1">
+            <table class="min-w-full border-collapse">
+            <thead class="bg-gray-50 sticky top-0 z-10">
+                    <tr>
+                        <th class="w-24 px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">Date</th>
+                        <th class="w-32 px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">Reference</th>
+                        <th class="w-40 px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">Job Details</th>
+                        <th class="w-24 px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">Service Type</th>
+                        <th class="w-24 px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Manpower</th>
+                        <th class="w-24 px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Trucks</th>
+                        <th class="w-32 px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">FTE Cost</th>
+                        <th class="w-32 px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">FTE Revenue</th>
+                        <th class="w-32 px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Truck Cost</th>
+                        <th class="w-32 px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Truck Revenue</th>
+                        <th class="w-32 px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Total Cost</th>
+                        <th class="w-32 px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Total Revenue</th>
+                        <th class="w-32 px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Profit</th>
+                        <th class="w-24 px-3 py-2 text-right text-xs font-medium bg-gray-50 border-b">Margin %</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">Requester</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium bg-gray-50 border-b">Approved By</th>
+                        <th class="w-24 px-3 py-2 text-center text-xs font-medium bg-gray-50 border-b">Actions</th>
+                    </tr>
+                </thead>
+            <tbody>
+
+
+
+                <tr class="border-t hover:bg-gray-50 ">
+                    <td class="w-24 px-3 py-2 text-xs">2025-10-16</td>
+                    <td class="w-32 px-3 py-2 text-xs font-medium">
+
+                            STO-00003
+
+                    </td>
+                    <td class="w-40 px-3 py-2 text-xs">
+                        <a href="/jobs/3/edit" class="text-blue-600 hover:underline">
+                            dfsdsfdsa (16 Oct to 16 Nov)
+                        </a>
+                    </td>
+                    <td class="w-24 px-3 py-2 text-xs">
+                        <span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">
+                            Storage
+                        </span>
+                    </td>
+                    <td class="w-20 px-3 py-2 text-right text-xs">0</td>
+                    <td class="w-20 px-3 py-2 text-right text-xs">0</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">0.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">0.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">0.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">0.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs font-semibold text-red-600">2,333.00</td>
+                    <td class="w-32 px-3 py-2 text-right text-xs font-semibold text-green-600">123,445.00</td>
+                    <td class="w-24 px-3 py-2 text-right text-xs font-semibold text-green-600">
+                        121,112.00
+                    </td>
+                    <td class="w-24 px-3 py-2 text-right text-xs text-green-600">
+                        98.1%
+                    </td>
+                    <td class="px-3 py-2 text-xs border-b">fdFDSA</td>
+                    <td class="px-3 py-2 text-xs border-b">FSADFSDA</td>
+                    <td class="w-24 px-3 py-2 text-center text-xs">
+                        <a href="/jobs/3/edit" class="text-blue-600 hover:text-blue-800 mr-2" title="Edit">
+                            <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"></path>
+                            </svg>
+                        </a>
+
+                        <form method="POST" action="/jobs/3/delete" class="inline" onsubmit="return confirm('Are you sure you want to delete this job?');">
+                            <button type="submit" class="text-red-600 hover:text-red-800" title="Delete">
+                                <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                </svg>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+
+
+
+                <tr class="border-t hover:bg-gray-50 ">
+                    <td class="w-24 px-3 py-2 text-xs">2025-10-16</td>
+                    <td class="w-32 px-3 py-2 text-xs font-medium">
+
+                            REL-00004
+
+                    </td>
+                    <td class="w-40 px-3 py-2 text-xs">
+                        <a href="/jobs/4/edit" class="text-blue-600 hover:underline">
+                            WDRGDG
+                        </a>
+                    </td>
+                    <td class="w-24 px-3 py-2 text-xs">
+                        <span class="px-2 py-1 text-xs rounded-full bg-purple-100 text-purple-800">
+                            Relocation
+                        </span>
+                    </td>
+                    <td class="w-20 px-3 py-2 text-right text-xs">0</td>
+                    <td class="w-20 px-3 py-2 text-right text-xs">0</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">0.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">0.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">0.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">0.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs font-semibold text-red-600">43,425.00</td>
+                    <td class="w-32 px-3 py-2 text-right text-xs font-semibold text-green-600">4,543,635.00</td>
+                    <td class="w-24 px-3 py-2 text-right text-xs font-semibold text-green-600">
+                        4,500,210.00
+                    </td>
+                    <td class="w-24 px-3 py-2 text-right text-xs text-green-600">
+                        99.0%
+                    </td>
+                    <td class="px-3 py-2 text-xs border-b">FDSAGA</td>
+                    <td class="px-3 py-2 text-xs border-b">DSAGFDG</td>
+                    <td class="w-24 px-3 py-2 text-center text-xs">
+                        <a href="/jobs/4/edit" class="text-blue-600 hover:text-blue-800 mr-2" title="Edit">
+                            <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"></path>
+                            </svg>
+                        </a>
+
+                        <form method="POST" action="/jobs/4/delete" class="inline" onsubmit="return confirm('Are you sure you want to delete this job?');">
+                            <button type="submit" class="text-red-600 hover:text-red-800" title="Delete">
+                                <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                </svg>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+
+
+
+                <tr class="border-t hover:bg-gray-50 bg-blue-50">
+                    <td class="w-24 px-3 py-2 text-xs">2025-10-16</td>
+                    <td class="w-32 px-3 py-2 text-xs font-medium">
+
+                            DEL-00001
+
+                    </td>
+                    <td class="w-40 px-3 py-2 text-xs">
+                        <a href="/jobs/2/edit" class="text-blue-600 hover:underline">
+                            q-RETURN
+                        </a>
+                    </td>
+                    <td class="w-24 px-3 py-2 text-xs">
+                        <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">
+                            Delivery
+                        </span>
+                    </td>
+                    <td class="w-20 px-3 py-2 text-right text-xs">2</td>
+                    <td class="w-20 px-3 py-2 text-right text-xs">2</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">400.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">750.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">600.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">800.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs font-semibold text-red-600">1,095.00</td>
+                    <td class="w-32 px-3 py-2 text-right text-xs font-semibold text-green-600">1,645.00</td>
+                    <td class="w-24 px-3 py-2 text-right text-xs font-semibold text-green-600">
+                        550.00
+                    </td>
+                    <td class="w-24 px-3 py-2 text-right text-xs text-green-600">
+                        33.4%
+                    </td>
+                    <td class="px-3 py-2 text-xs border-b">a</td>
+                    <td class="px-3 py-2 text-xs border-b">a</td>
+                    <td class="w-24 px-3 py-2 text-center text-xs">
+                        <a href="/jobs/2/edit" class="text-blue-600 hover:text-blue-800 mr-2" title="Edit">
+                            <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"></path>
+                            </svg>
+                        </a>
+
+                        <form method="POST" action="/jobs/2/delete" class="inline" onsubmit="return confirm('Are you sure you want to delete this job?');">
+                            <button type="submit" class="text-red-600 hover:text-red-800" title="Delete">
+                                <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                </svg>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+
+
+
+                <tr class="border-t hover:bg-gray-50 ">
+                    <td class="w-24 px-3 py-2 text-xs">2025-10-16</td>
+                    <td class="w-32 px-3 py-2 text-xs font-medium">
+
+                            DEL-00001
+
+                    </td>
+                    <td class="w-40 px-3 py-2 text-xs">
+                        <a href="/jobs/1/edit" class="text-blue-600 hover:underline">
+                            q
+                        </a>
+                    </td>
+                    <td class="w-24 px-3 py-2 text-xs">
+                        <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">
+                            Delivery
+                        </span>
+                    </td>
+                    <td class="w-20 px-3 py-2 text-right text-xs">2</td>
+                    <td class="w-20 px-3 py-2 text-right text-xs">2</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">400.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">750.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">600.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs">800.00</td>
+                    <td class="w-28 px-3 py-2 text-right text-xs font-semibold text-red-600">1,000.00</td>
+                    <td class="w-32 px-3 py-2 text-right text-xs font-semibold text-green-600">1,550.00</td>
+                    <td class="w-24 px-3 py-2 text-right text-xs font-semibold text-green-600">
+                        550.00
+                    </td>
+                    <td class="w-24 px-3 py-2 text-right text-xs text-green-600">
+                        35.5%
+                    </td>
+                    <td class="px-3 py-2 text-xs border-b">a</td>
+                    <td class="px-3 py-2 text-xs border-b">a</td>
+                    <td class="w-24 px-3 py-2 text-center text-xs">
+                        <a href="/jobs/1/edit" class="text-blue-600 hover:text-blue-800 mr-2" title="Edit">
+                            <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"></path>
+                            </svg>
+                        </a>
+
+                        <form method="POST" action="/jobs/1/delete" class="inline" onsubmit="return confirm('Are you sure you want to delete this job?');">
+                            <button type="submit" class="text-red-600 hover:text-red-800" title="Delete">
+                                <svg class="w-4 h-4 inline" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                </svg>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+// Auto-search on typing with debounce
+let searchTimeout;
+document.getElementById('searchInput').addEventListener('input', function(e) {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+        document.getElementById('searchForm').submit();
+    }, 500);
+});
+
+// Auto-submit on filter change
+document.getElementById('yearFilter').addEventListener('change', function() {
+    document.getElementById('searchForm').submit();
+});
+document.getElementById('monthFilter').addEventListener('change', function() {
+    document.getElementById('searchForm').submit();
+});
+
+// Delete all jobs with passcode
+function deleteAllJobs() {
+    const passcode = prompt('Enter passcode to delete all jobs:');
+    if (passcode === '240986') {
+        if (confirm('Are you absolutely sure? This will permanently delete ALL jobs and cannot be undone!')) {
+            fetch('/jobs/delete-all', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ passcode: passcode })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('Error deleting jobs');
+                console.error('Error:', error);
+            });
+        }
+    } else if (passcode !== null) {
+        alert('Incorrect passcode');
+    }
+}
+</script>
+
+    </div></main>
+
+</body></html>
