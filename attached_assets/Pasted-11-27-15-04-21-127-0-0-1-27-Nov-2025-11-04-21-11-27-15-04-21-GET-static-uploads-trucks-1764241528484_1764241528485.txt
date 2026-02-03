@@ -1,0 +1,53 @@
+11-27 15:04:21
+127.0.0.1 - - [27/Nov/2025 11:04:21] "
+
+11-27 15:04:21
+GET /static/uploads/trucks/20251125_055946_EVT_1.png HTTP/1.1
+11-27 15:04:21
+" 404 -
+11-27 15:04:21
+127.0.0.1 - - [27/Nov/2025 11:04:21] "GET /static/uploads/trucks/20251127_044827_EVT_1.png HTTP/1.1
+11-27 15:04:21
+" 404 -
+11-27 15:04:21
+127.0.0.1 - - [27/Nov/2025 11:04:21] "GET /map/api/active-jobs HTTP/1.1" 200 -
+11-27 15:04:21
+127.0.0.1 - - [27/Nov/2025 11:04:21] "GET /static/uploads/trucks/20251127_044915_EVT_1.png HTTP/1.1
+11-27 15:04:21
+" 404 -
+11-27 15:04:21
+127.0.0.1 - - [27/Nov/2025 11:04:21] "GET /static/uploads/trucks/20251125_055912_EVT_1.png HTTP/1.1" 404 -
+11-27 15:04:21
+GET /static/uploads/trucks/20251125_055933_EVT_1.png HTTP/1.1" 404 -
+11-27 15:04:21
+127.0.0.1 - - [27/Nov/2025 11:04:21] "
+11-27 15:04:22
+127.0.0.1 - - [27/Nov/2025 11:04:22] "GET /static/uploads/trucks/20251125_060021_EVT_1.png HTTP/1.1" 404 -
+11-27 15:04:22
+127.0.0.1 - - [27/Nov/2025 11:04:22] "GET /map/api/active-jobs HTTP/1.1" 200 -
+11-27 15:04:22
+127.0.0.1 - - [27/Nov/2025 11:04:22] "GET /map/api/locations HTTP/1.1" 200 -
+11-27 15:04:22
+127.0.0.1 - - [27/Nov/2025 11:04:22] "GET /live/api/available-trucks HTTP/1.1" 200 -
+11-27 15:04:22
+127.0.0.1 - - [27/Nov/2025 11:04:22] "GET /live/api/available-manpower HTTP/1.1" 200 -
+11-27 15:04:24
+127.0.0.1 - - [27/Nov/2025 11:04:24] "GET /map/api/active-jobs HTTP/1.1" 200 -
+11-27 15:04:26
+127.0.0.1 - - [27/Nov/2025 11:04:26] "GET /live/dashboard HTTP/1.1" 200 -
+11-27 15:04:27
+127.0.0.1 - - [27/Nov/2025 11:04:27] "GET /map/api/active-jobs HTTP/1.1" 200 -
+11-27 15:04:28
+127.0.0.1 - - [27/Nov/2025 11:04:28] "GET /live/dashboard HTTP/1.1" 200 -
+11-27 15:04:32
+127.0.0.1 - - [27/Nov/2025 11:04:32] "GET /map/api/locations HTTP/1.1" 200 -
+11-27 15:04:32
+127.0.0.1 - - [27/Nov/2025 11:04:32] "GET /map/api/active-jobs HTTP/1.1" 200 -
+11-27 15:04:32
+127.0.0.1 - - [27/Nov/2025 11:04:32] "GET /live/api/available-trucks HTTP/1.1" 200 -
+11-27 15:04:32
+127.0.0.1 - - [27/Nov/2025 11:04:32] "GET /live/api/available-manpower HTTP/1.1" 200 -
+11-27 15:04:34
+127.0.0.1 - - [27/Nov/2025 11:04:34] "GET /map/api/active-jobs HTTP/1.1" 200 -
+11-27 15:04:36
+127.0.0.1 - - [27/Nov/2025 11:04:36] "GET /live/dashboard HTTP/1.1" 200 -

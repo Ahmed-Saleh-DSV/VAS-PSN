@@ -1,0 +1,228 @@
+Please fix and make the app run
+1) The app crashes on startup due to missing blueprints & templates
+
+vaspsn/__init__.py tries to import and register payments, analytics, and admin blueprints that don’t exist yet, and jobs views reference templates that aren’t present.
+
+Option A (quickest): add minimal stubs now
+
+Create these files with the exact contents:
+
+vaspsn/blueprints/payments.py
+
+from flask import Blueprint, render_template
+payments_bp = Blueprint("payments", __name__, template_folder="../templates")
+
+@payments_bp.route("/")
+def list_payments():
+    return render_template("payments/list.html")
+
+
+vaspsn/blueprints/analytics.py
+
+from flask import Blueprint, render_template
+analytics_bp = Blueprint("analytics", __name__, template_folder="../templates")
+
+@analytics_bp.route("/dashboard")
+def dashboard():
+    return render_template("analytics/dashboard.html")
+
+
+vaspsn/blueprints/admin.py
+
+from flask import Blueprint, render_template
+admin_bp = Blueprint("admin", __name__, template_folder="../templates")
+
+@admin_bp.route("/users")
+def users():
+    return "<h1>Admin Users (stub)</h1>"
+
+
+Now add the missing templates that routes expect:
+
+vaspsn/templates/base.html (if not already present, create a minimal one)
+
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>VAS-PSN</title>
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-gray-50 text-gray-900">
+    <div class="max-w-6xl mx-auto p-6">
+      <h1 class="text-2xl font-semibold mb-6">VAS-PSN</h1>
+      {% block content %}{% endblock %}
+    </div>
+  </body>
+</html>
+
+
+vaspsn/templates/auth/login.html
+
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="space-y-4 max-w-sm">
+  <input name="email" type="email" placeholder="Email" class="border p-2 w-full">
+  <input name="password" type="password" placeholder="Password" class="border p-2 w-full">
+  <button class="bg-blue-600 text-white px-4 py-2 rounded">Login</button>
+</form>
+{% endblock %}
+
+
+vaspsn/templates/jobs/list.html
+
+{% extends "base.html" %}
+{% block content %}
+<p>Jobs list (stub). <a class="text-blue-600 underline" href="{{ url_for('jobs.new_job') }}">New job</a></p>
+{% endblock %}
+
+
+vaspsn/templates/jobs/form.html
+
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="space-y-3">
+  <input name="job_code" placeholder="Job Code" class="border p-2 w-full">
+  <input name="manpower_qty" type="number" placeholder="Manpower QTY" class="border p-2 w-full">
+  <input name="fte_unit_cost" type="number" step="0.01" placeholder="FTE Unit Cost" class="border p-2 w-full">
+  <input name="fte_selling" type="number" step="0.01" placeholder="FTE Unit Selling" class="border p-2 w-full">
+  <button class="bg-green-600 text-white px-4 py-2 rounded">Save</button>
+</form>
+{% endblock %}
+
+
+vaspsn/templates/payments/list.html
+
+{% extends "base.html" %}
+{% block content %}
+<p>Payments list (stub).</p>
+{% endblock %}
+
+
+vaspsn/templates/analytics/dashboard.html
+
+{% extends "base.html" %}
+{% block content %}
+<p>Analytics dashboard (stub).</p>
+{% endblock %}
+
+
+If you prefer to de-scope temporarily instead: remove the 3 imports/registrations from vaspsn/__init__.py. But adding the stubs keeps the structure we planned.
+
+2) .replit has a wrong deployment run command
+
+You point to a non-existent file stock_app.py.
+
+Edit .replit:
+
+Keep the workflow task for local run:
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "python3 app.py"
+
+
+Fix the deployment block:
+
+[deployment]
+build = ["sh", "-c", "pip install -r requirements.txt"]
+run = ["sh", "-c", "python3 app.py"]
+deploymentTarget = "cloudrun"
+
+
+Optional but recommended: bind to Replit’s port if you prefer their default:
+
+In app.py, change the last line to:
+
+if __name__ == "__main__":
+    import os
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=True)
+
+
+Your current ports mapping (5000→80) also works, but honoring $PORT is safest.
+
+3) Ensure Python env & packages install
+
+requirements.txt is fine. Make sure the build step runs before launch. On Replit:
+
+Run: pip install -r requirements.txt
+
+If Nix is used, you already have:
+
+modules = ["web","nodejs-20","python-3.11"] in .replit
+
+replit.nix is okay; nothing critical missing for Flask.
+
+4) Initialize the database and seed the admin user
+
+Your app factory runs db.create_all(); so first run will create vaspsn.db.
+
+Then seed admin with the included CLI:
+
+Option A:
+
+python3 -c "from app import app; app.run()"
+
+
+(visit once to create DB), then:
+
+flask --app app seed-admin
+
+
+Option B (cleaner):
+
+flask --app app seed-admin
+
+
+This creates: admin@vaspsn.com / admin123.
+
+Then open /auth/login.
+
+5) Verify imports & login manager
+
+Your vaspsn/__init__.py correctly sets:
+
+login_manager.login_view = 'auth.login'
+
+
+and auth.py has:
+
+@login_manager.user_loader
+def load_user(user_id): ...
+
+
+So once the templates exist, login will work.
+
+6) Common pitfalls (please check)
+
+Template paths: Blueprints render templates/... paths that must exist (fixed above).
+
+Relative imports: We use absolute from vaspsn... — keep the package name vaspsn/ as-is.
+
+SECRET_KEY: In .env, set one in production. Dev default is fine.
+
+SQLite write: Ensure the project root is writable so sqlite:///vaspsn.db can be created.
+
+7) After it runs
+
+You should be able to:
+
+Load /auth/login
+
+Login with the seeded admin
+
+Visit /jobs (stubbed list)
+
+Create a job via /jobs/new
+
+Once it boots, I can give you the next patch adding:
+
+Jobs list filters + HTMX table
+
+Excel import for Extra Jobs.xlsx
+
+Payments reconcile
+
+Analytics KPIs & charts

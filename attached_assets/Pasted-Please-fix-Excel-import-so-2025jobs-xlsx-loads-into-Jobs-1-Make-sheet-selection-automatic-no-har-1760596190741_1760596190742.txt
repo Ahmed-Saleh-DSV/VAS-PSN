@@ -1,0 +1,209 @@
+Please fix Excel import so “2025jobs.xlsx” loads into Jobs
+1) Make sheet selection automatic (no hardcoded sheet names)
+
+Edit vaspsn/blueprints/import_export.py — at the top, add helpers:
+
+import re
+from datetime import datetime
+import pandas as pd
+
+SHEET_PREFER_PATTERNS = [
+    r'job\s*tracker', r'payment\s*search', r'\bjobs?\b', r'\b2025\b'
+]
+
+def pick_sheet_name(xls: pd.ExcelFile) -> str:
+    """Pick the best sheet automatically."""
+    names = xls.sheet_names
+    # 1) exact/regex preference
+    for pat in SHEET_PREFER_PATTERNS:
+        for n in names:
+            if re.search(pat, n, flags=re.I):
+                return n
+    # 2) else first sheet
+    return names[0]
+
+def load_excel_any(file_storage):
+    """Read Excel from upload regardless of sheet naming."""
+    try:
+        xls = pd.ExcelFile(file_storage)
+        sheet = pick_sheet_name(xls)
+        df = pd.read_excel(xls, sheet_name=sheet, engine="openpyxl")
+        return df, sheet
+    except Exception as e:
+        raise RuntimeError(f"Failed to read Excel: {e}")
+
+2) Normalize headers + map synonyms (so “Job”, “Job Code”, “job_code” all work)
+
+Still in import_export.py, add:
+
+def norm(s: str) -> str:
+    return re.sub(r'[^a-z0-9]+', '', (s or '').strip().lower())
+
+# Canonical field → acceptable header variants (normalized)
+HEADER_MAP = {
+    'date': {'date','jobdate','workdate'},
+    'job_code': {'job','jobcode','code','jobno','job#'},
+    'client': {'client','customer'},
+    'requester': {'requester','requestedby','req'},
+    'tracking_no': {'trackingno','tracking','trackingnumber','awb'},
+    'manpower_qty': {'manpowerqty','manpower','fteqty','qtyfte'},
+    'fte_unit_cost': {'fteunitcost','unitcostfte','costfteunit'},
+    'fte_total_cost': {'ftetotalcost','totalcostfte','costtotalfte'},
+    'fte_selling': {'fteselling','unitsellingfte','sellingfteunit'},
+    'fte_total_selling': {'ftetotalselling','totalsellingfte','sellingtotalfte'},
+    'truck_qty': {'truckqty','trucks','qtytruck'},
+    'truck_unit_cost': {'truckunitcost','unitcosttruck'},
+    'truck_total_cost': {'trucktotalcost','totalcosttruck'},
+    'truck_unit_selling': {'truckunitselling','unitsellingtruck'},
+    'truck_total_selling': {'trucktotalselling','totalsellingtruck'},
+    'pi_no': {'pi#','pino','pinumber','pi'},
+    'pi_approval': {'piapproval','pi status','postatus','approval'},
+    'invoice_no': {'inv#','invoiceno','invoicenumber','invoice'},
+    'job_status': {'jobstatus','status'},
+    'approved_by': {'approvedby','approver'},
+    'notes': {'notes','remarks','comment'},
+}
+
+def header_lookup(df_columns):
+    """
+    Build a dict: canonical_field -> actual_df_column (or None if missing).
+    """
+    norm_cols = {norm(c): c for c in df_columns}
+    result = {}
+    for canonical, variants in HEADER_MAP.items():
+        hit = None
+        for v in variants:
+            if v in norm_cols:
+                hit = norm_cols[v]
+                break
+        result[canonical] = hit
+    return result
+
+3) Safe parsers for dates and numbers
+
+Add:
+
+from decimal import Decimal, InvalidOperation
+
+def parse_date(val):
+    if pd.isna(val) or val == "":
+        return None
+    # Already datetime
+    if isinstance(val, datetime):
+        return val.date()
+    # Excel serials / pandas numeric dates handled via to_datetime
+    try:
+        return pd.to_datetime(val, dayfirst=True, errors='coerce').date()
+    except Exception:
+        return None
+
+def parse_decimal(val):
+    if val is None or (isinstance(val, float) and pd.isna(val)) or (isinstance(val, str) and val.strip()==""):
+        return Decimal("0")
+    if isinstance(val, (int, float)):
+        return Decimal(str(val))
+    s = str(val).strip()
+    s = s.replace(",", "")
+    s = re.sub(r"[^\d\.\-]", "", s)
+    try:
+        return Decimal(s)
+    except (InvalidOperation, ValueError):
+        return Decimal("0")
+
+4) Use the helpers inside the import and preview routes
+
+Replace the current pd.read_excel(...) logic in both import_jobs() and preview_excel() with:
+
+# BEFORE: trying fixed sheet names
+# AFTER:
+df, chosen_sheet = load_excel_any(file)
+
+# Map headers
+colmap = header_lookup(df.columns)
+
+# Example: safely pull a value from the row by canonical field
+def get(row, key):
+    col = colmap.get(key)
+    return row[col] if col and col in row and pd.notna(row[col]) else None
+
+
+And when building job_data:
+
+job_date = parse_date(get(row, 'date'))
+job = {
+    'date': job_date,
+    'job_code': (get(row,'job_code') or '').strip(),
+    'client': (get(row,'client') or 'PSN').strip(),
+    'requester': (get(row,'requester') or None),
+    'tracking_no': (get(row,'tracking_no') or None),
+
+    'manpower_qty': int(parse_decimal(get(row,'manpower_qty'))),
+    'fte_unit_cost': parse_decimal(get(row,'fte_unit_cost')),
+    'fte_total_cost': parse_decimal(get(row,'fte_total_cost')),
+    'fte_selling': parse_decimal(get(row,'fte_selling')),
+    'fte_total_selling': parse_decimal(get(row,'fte_total_selling')),
+
+    'truck_qty': int(parse_decimal(get(row,'truck_qty'))),
+    'truck_unit_cost': parse_decimal(get(row,'truck_unit_cost')),
+    'truck_total_cost': parse_decimal(get(row,'truck_total_cost')),
+    'truck_unit_selling': parse_decimal(get(row,'truck_unit_selling')),
+    'truck_total_selling': parse_decimal(get(row,'truck_total_selling')),
+
+    'pi_no': (str(get(row,'pi_no')) if get(row,'pi_no') is not None else None),
+    'pi_approval': (str(get(row,'pi_approval')) or 'Pending'),
+    'invoice_no': (str(get(row,'invoice_no')) if get(row,'invoice_no') is not None else None),
+    'job_status': (str(get(row,'job_status')) or 'Planned'),
+    'approved_by': (str(get(row,'approved_by')) if get(row,'approved_by') is not None else None),
+}
+# Derive month bucket & totals
+totals = calculate_totals(job)
+job.update(totals)
+job['month_bucket'] = job_date.strftime('%Y-%m') if job_date else None
+
+
+Make sure the “exists/updates” logic uses at least job_code + date if present, else only job_code.
+
+5) Improve the error messages shown to the user
+
+In both routes, when something fails, include the sheet name picked and the columns detected:
+
+except Exception as e:
+    db.session.rollback()
+    flash(f"Import failed: {e}. Sheet: {chosen_sheet if 'chosen_sheet' in locals() else 'n/a'}; Columns: {list(df.columns) if 'df' in locals() else 'n/a'}", "error")
+    return redirect(request.url)
+
+6) Accept files named like “2025jobs.xlsx” (with extension)
+
+Your allowed_file() checks the extension. If the user uploaded a file without .xlsx/.xls, it’s rejected. Keep this for safety, but update the import page to tell the user to include the extension.
+
+Edit vaspsn/templates/import_export/import.html — in the Instructions list, change:
+
+<li>Upload your Excel file (.xlsx or .xls). Any sheet name is fine; we auto-detect the right one.</li>
+
+
+Add a small line below the file input showing what sheet was detected after preview (optional).
+
+7) Sanity checks before run
+
+Confirm requirements.txt includes:
+
+pandas
+openpyxl
+xlsxwriter
+
+
+(It does.)
+
+Make sure DB file is creatable (SQLite default): project root must be writable.
+
+If you renamed the file, the input name in the form must still be name="file" for request.files['file'] to work.
+
+8) Run steps (clean)
+pip install -r requirements.txt
+
+# Create DB & seed admin
+flask --app app seed-admin
+
+# Run (bind to PORT if provided by Replit)
+python3 app.py
+# or: gunicorn -w 2 -b 0.0.0.0:$PORT app:app

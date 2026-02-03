@@ -1,0 +1,61 @@
+EVT-truck.png:1  GET https://807c8255-9898-43ae-969c-7b831a437de0-00-8wzu7anhznqj.picard.replit.dev/static/EVT-truck.png 404 (Not Found)
+Image
+createIcon @ DivIcon.js:53
+_initIcon @ Marker.js:215
+onAdd @ Marker.js:122
+_layerAdd @ Layer.js:114
+whenReady @ Map.js:1477
+addLayer @ Layer.js:172
+addTo @ Layer.js:52
+(anonymous) @ live-map:1172
+fire @ Events.js:195
+(anonymous) @ leaflet-routing-machine.js:16173
+_routeDone @ leaflet-routing-machine.js:18053
+(anonymous) @ leaflet-routing-machine.js:17987
+loaded @ leaflet-routing-machine.js:46
+XMLHttpRequest.send
+corslite @ leaflet-routing-machine.js:88
+route @ leaflet-routing-machine.js:17977
+route @ leaflet-routing-machine.js:16151
+onAdd @ leaflet-routing-machine.js:15919
+addTo @ Control.js:70
+(anonymous) @ live-map:1122
+(anonymous) @ live-map:1068
+Promise.then
+loadExistingJobRoutes @ live-map:1029
+(anonymous) @ live-map:1001Understand this error
+live-map:1191 🔄 Truck F3 looping back to start
+live-map:1149 ✅ Route found for job F3 with 402 coordinates
+live-map:1185 🚛 Starting animation: 402 points, 74ms per step
+live-map:1205 ✅ Truck animation started for F3 - 402 route points, 74ms delay
+EVT-truck.png:1  GET https://807c8255-9898-43ae-969c-7b831a437de0-00-8wzu7anhznqj.picard.replit.dev/static/EVT-truck.png 404 (Not Found)
+Image
+createIcon @ DivIcon.js:53
+_initIcon @ Marker.js:215
+onAdd @ Marker.js:122
+_layerAdd @ Layer.js:114
+whenReady @ Map.js:1477
+addLayer @ Layer.js:172
+addTo @ Layer.js:52
+(anonymous) @ live-map:1172
+fire @ Events.js:195
+(anonymous) @ leaflet-routing-machine.js:16173
+_routeDone @ leaflet-routing-machine.js:18053
+(anonymous) @ leaflet-routing-machine.js:17987
+loaded @ leaflet-routing-machine.js:46
+XMLHttpRequest.send
+corslite @ leaflet-routing-machine.js:88
+route @ leaflet-routing-machine.js:17977
+route @ leaflet-routing-machine.js:16151
+onAdd @ leaflet-routing-machine.js:15919
+addTo @ Control.js:70
+(anonymous) @ live-map:1122
+(anonymous) @ live-map:1068
+Promise.then
+loadExistingJobRoutes @ live-map:1029
+(anonymous) @ live-map:1001Understand this error
+live-map:1191 🔄 Truck QUICK-20251121043220 looping back to start
+live-map:1149 ✅ Route found for job QUICK-20251121043220 with 365 coordinates
+live-map:1185 🚛 Starting animation: 365 points, 82ms per step
+live-map:1205 ✅ Truck animation started for QUICK-20251121043220 - 365 route points, 82ms delay
+EVT-truck.png:1  GET https://807c8255-9898-43ae-969c-7b831a437de0-00-8wzu7anhznqj.picard.replit.dev/static/EVT-truck.png 404 (Not Found)
